@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-2Rj5dDe/bQ8cP/mfi5hl094MT6/j75pic6ct+msvhwY=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-yikv/X/IRbPFgRxYC9+T09X4m9ODv6LLz9pR8cU2M5w=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>forenSIS · Hub</title>
@@ -262,6 +262,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
     <button class="btn ghost" id="btnDrive" hidden>Pasta no Drive</button>
     <button class="btn" id="btnAnexo" hidden>Anexo para o Word</button>
     <button class="btn ghost" id="btnSan">Sanitizar laudo</button>
+    <button class="btn ghost" id="btnOfc" title="Pasta do Drive onde ficam os casos reais">Pasta oficial</button>
     <button class="btn danger" id="btnClose" hidden title="Tranca o caso num .7z com senha e deixa na pasta só o pacote e o laudo sanitizado">Fechar caso</button>
     <span class="acct"><span class="dot" id="acctDot"></span><span id="acctTxt">desconectado</span></span>
     <button class="btn primary" id="btnLogin">Entrar</button>
@@ -421,6 +422,17 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
   </div>
 </div>
 
+<div class="modal" id="ofcBox" hidden>
+  <div class="mcard">
+    <div class="mhead"><b>Pasta oficial dos casos reais</b><span class="grow"></span><button class="btn sm ghost" id="ofClose" aria-label="Fechar">×</button></div>
+    <div class="mbody">
+      <p class="hint">Casos reais (ex.: “2026 4151”) vão para a pasta do ano que você escolher aqui, dentro de DPT/Morto. Casos de teste (2026 9000 a 9999) continuam em DPT_BETA. O app só ganha acesso à pasta escolhida: os casos antigos e o resto do Drive continuam fora do alcance. Escolha uma vez por ano; vale para o celular também.</p>
+      <div id="ofList"></div>
+      <label class="f">Chave de API do seletor de pastas (Google Picker), criada no Google Cloud e restrita a este endereço<input type="text" id="ofKey" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
+      <div class="row"><button class="btn primary" id="ofPick">Escolher a pasta do ano…</button><span class="hint" id="ofMsg"></span></div>
+    </div>
+  </div>
+</div>
 <div class="modal" id="sanBox" hidden>
   <div class="mcard">
     <div class="mhead"><b>Sanitizador de laudo</b><span class="grow"></span><button class="btn sm ghost" id="szClose" aria-label="Fechar">×</button></div>
@@ -478,7 +490,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 <script>
 'use strict';
 /*PURE-START*/
-const HUB_VERSION = '0.7.0';
+const HUB_VERSION = '0.8.0';
 // Mesmas seções do app do celular (o teste confere que continuam iguais).
 const SECTIONS = [
   { id: 'ext', name: 'Exame externo' },
@@ -769,6 +781,66 @@ function renderAcct() {
 }
 function needLogin() { renderAcct(); banner('login', 'warn', 'Sessão do Google expirada. Entre de novo; nada do que foi editado se perde.', [{ label: 'Entrar', fn: login }]); }
 
+// ── Pasta oficial (DPT/Morto/<ano>) ─────────────────────────────────────────
+// Escolhida uma vez pelo seletor do Google: com o escopo drive.file, isso dá ao app acesso só àquela pasta, para criar os
+// casos novos dentro dela. A escolha fica em DPT_BETA/forensis_config.json, que o celular também lê.
+let CFG = { oficial: {} }, cfgId = null;
+async function loadConfig() {
+  const root = await child(BETA_ROOT, 'root', FOLDER), f = root && await child('forensis_config.json', root.id);
+  cfgId = f ? f.id : null;
+  try { CFG = f ? JSON.parse(await (await media(f.id)).text()) : { oficial: {} }; } catch (e) { CFG = { oficial: {} }; }
+  CFG.oficial = CFG.oficial || {};
+  return CFG;
+}
+async function saveConfig() {
+  const blob = new Blob([JSON.stringify(Object.assign({ formato: 'forensis-config', versao: 1 }, CFG, { atualizadoEm: new Date().toISOString() }), null, 1)], { type: 'application/json' });
+  if (cfgId) { await api('PATCH', UPL + '/' + encodeURIComponent(cfgId) + '?uploadType=media&fields=id', blob, { 'Content-Type': 'application/json' }); return; }
+  let root = await child(BETA_ROOT, 'root', FOLDER);
+  if (!root) root = await api('POST', API + '/files?fields=id', JSON.stringify({ name: BETA_ROOT, mimeType: FOLDER, parents: ['root'], appProperties: { forensis: 'app' } }), { 'Content-Type': 'application/json; charset=UTF-8' });
+  const mp = multipart({ name: 'forensis_config.json', parents: [root.id], mimeType: 'application/json', appProperties: { forensis: 'config' } }, blob, 'application/json');
+  cfgId = (await api('POST', UPL + '?uploadType=multipart&fields=id', mp.body, { 'Content-Type': mp.ct })).id;
+}
+function renderOfc() {
+  const box = $('ofList'); box.textContent = '';
+  const ys = Object.keys(CFG.oficial).sort().reverse();
+  if (!ys.length) box.append(h('p', { class: 'hint' }, 'Nenhuma pasta escolhida ainda.'));
+  for (const y of ys) box.append(h('p', null, h('b', null, y + ': '), CFG.oficial[y].caminho || CFG.oficial[y].nome, ' ', h('a', { href: 'https://drive.google.com/drive/folders/' + encodeURIComponent(CFG.oficial[y].id), target: '_blank', rel: 'noopener' }, 'abrir')));
+  $('ofKey').value = ls.get('forensis_picker_key', '');
+}
+async function openOfc() { $('ofcBox').hidden = false; $('ofMsg').textContent = ''; renderOfc(); try { await loadConfig(); renderOfc(); } catch (e) { if (e instanceof NeedLogin) needLogin(); else $('ofMsg').textContent = e.message; } }
+function loadPickerLib() {
+  return new Promise((res, rej) => {
+    const go = () => window.gapi.load('picker', { callback: res, onerror: () => rej(new Error('O seletor do Google não carregou.')) });
+    if (window.gapi) return go();
+    const s = document.createElement('script'); s.src = 'https://apis.google.com/js/api.js'; s.onload = go; s.onerror = () => rej(new Error('O seletor do Google não carregou (sem internet ou bloqueado).')); document.head.append(s);
+  });
+}
+async function pickOfficial() {
+  const key = $('ofKey').value.trim(); ls.set('forensis_picker_key', key);
+  if (!/^AIza[\w-]{20,}$/.test(key)) { $('ofMsg').textContent = 'Informe a chave de API do Google Picker (começa com “AIza”).'; return; }
+  if (!(await freshToken(10))) return;
+  try { await loadPickerLib(); } catch (e) { $('ofMsg').textContent = e.message; return; }
+  const appId = (ls.get('forensis_client_id', '').match(/^(\d+)-/) || [])[1] || '';
+  const view = new google.picker.DocsView(google.picker.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes(FOLDER);
+  const picker = new google.picker.PickerBuilder().addView(view).setOAuthToken(token).setDeveloperKey(key).setAppId(appId).setLocale('pt-BR')
+    .setTitle('Escolha a pasta do ano dos casos reais (DPT › Morto › 2026)')
+    .setCallback(async d => {
+      if (d.action !== google.picker.Action.PICKED) return;
+      const doc = d.docs && d.docs[0]; if (!doc) return;
+      try {
+        const meta = await api('GET', API + '/files/' + encodeURIComponent(doc.id) + '?fields=id,name,mimeType,capabilities(canAddChildren)');
+        if (meta.mimeType !== FOLDER) throw new Error('escolha uma pasta, não um arquivo');
+        if (!/^\d{4}$/.test(meta.name)) throw new Error('a pasta escolhida (“' + meta.name + '”) não é a de um ano. Escolha a pasta do ano, dentro de DPT › Morto');
+        if (meta.capabilities && meta.capabilities.canAddChildren === false) throw new Error('o app não pode criar casos nessa pasta');
+        CFG.oficial[meta.name] = { id: meta.id, nome: meta.name, caminho: 'DPT › Morto › ' + meta.name, escolhidaEm: new Date().toISOString() };
+        await saveConfig(); renderOfc();
+        $('ofMsg').textContent = 'Pasta do ano ' + meta.name + ' escolhida. Casos reais de ' + meta.name + ' vão para ela.';
+        loadCases();
+      } catch (e) { if (e instanceof NeedLogin) needLogin(); $('ofMsg').textContent = 'Não foi possível usar essa pasta: ' + e.message + '.'; }
+    }).build();
+  picker.setVisible(true);
+}
+
 // ── Estado do caso ──────────────────────────────────────────────────────────
 const S = { cases: [], name: '', caseId: null, originais: null, editadas: null, manifest: null, hub: null, hubId: null, files: new Map(), view: { photos: [], texts: [] }, sel: null, ver: 0, filter: 'all' };
 async function loadCases() {
@@ -777,13 +849,16 @@ async function loadCases() {
     const root = await child(BETA_ROOT, 'root', FOLDER);
     const morto = root && await child('Morto', root.id, FOLDER);
     const years = morto ? await list(q(morto.id) + ' in parents and mimeType = ' + q(FOLDER)) : [];
+    try { await loadConfig(); } catch (e) { if (e instanceof NeedLogin) throw e; }
+    // pastas oficiais: o app só vê nelas os casos que ele mesmo criou
+    for (const o of Object.values(CFG.oficial)) years.push({ id: o.id, oficial: true });
     const cases = [];
-    for (const y of years) for (const c of await list(q(y.id) + ' in parents and mimeType = ' + q(FOLDER), 'id,name,appProperties')) cases.push({ name: c.name, id: c.id, closed: (c.appProperties || {}).forensis_fechado || null, zipSha: (c.appProperties || {}).forensis_pacote_sha256 || '' });
+    for (const y of years) for (const c of await list(q(y.id) + ' in parents and mimeType = ' + q(FOLDER), 'id,name,appProperties')) if (!y.oficial || !/^\d{4} 9\d{3}$/.test(c.name)) cases.push({ name: c.name, id: c.id, closed: (c.appProperties || {}).forensis_fechado || null, zipSha: (c.appProperties || {}).forensis_pacote_sha256 || '' });
     S.cases = cases.sort((a, b) => b.name.localeCompare(a.name));
   } catch (e) { if (e instanceof NeedLogin) return needLogin(); banner('cases', 'err', 'Não foi possível listar os casos: ' + e.message); return; }
   const sel = $('caseSel'); sel.textContent = '';
-  if (!S.cases.length) { $('stateTxt').textContent = 'Nenhum caso encontrado em ' + BETA_ROOT + '. Os casos aparecem aqui depois que o celular envia a primeira foto.'; return; }
-  for (const c of S.cases) sel.append(h('option', { value: c.name }, c.name + (c.closed ? ' · fechado' : '')));
+  if (!S.cases.length) { $('stateTxt').textContent = 'Nenhum caso encontrado (DPT_BETA e pastas oficiais). Os casos aparecem aqui depois que o celular envia a primeira foto.'; return; }
+  for (const c of S.cases) sel.append(h('option', { value: c.name }, c.name + (/^\d{4} 9\d{3}$/.test(c.name) ? ' · teste' : '') + (c.closed ? ' · fechado' : '')));
   sel.hidden = false;
   const want = ls.get('forensis_hub_case', '');
   sel.value = S.cases.some(c => c.name === want) ? want : S.cases[0].name;
@@ -895,9 +970,9 @@ async function reopenCase() {
       const mp = multipart({ name, parents: [c.id], mimeType: blob.type, appProperties: props }, blob, blob.type);
       created.push((await api('POST', UPL + '?uploadType=multipart&fields=id', mp.body, { 'Content-Type': mp.ct })).id);
     };
-    await putFile('caso.json', new Blob([JSON.stringify(man, null, 2)], { type: 'application/json' }), { forensis: 'beta' });
+    await putFile('caso.json', new Blob([JSON.stringify(man, null, 2)], { type: 'application/json' }), { forensis: 'app' });
     if (hubj) await putFile('hub.json', new Blob([JSON.stringify(hubj, null, 2)], { type: 'application/json' }), { forensis: 'hub' });
-    if (sums.has('transcricao.txt')) await putFile('transcricao.txt', new Blob([read('transcricao.txt')], { type: 'text/plain' }), { forensis: 'beta' });
+    if (sums.has('transcricao.txt')) await putFile('transcricao.txt', new Blob([read('transcricao.txt')], { type: 'text/plain' }), { forensis: 'app' });
     // O pacote atual vira "anterior" (entra no próximo fechamento); a pasta deixa de estar fechada.
     const d = new Date(c.closed), pad2 = v => String(v).padStart(2, '0');
     const oldName = 'laudo_pericial_anterior_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.7z';
@@ -988,6 +1063,7 @@ async function flushSave() {
   })();
   await saving; saving = null;
 }
+document.addEventListener('securitypolicyviolation', e => banner('csp', 'warn', 'O navegador bloqueou ' + (e.blockedURI || 'um recurso') + ' (' + e.effectiveDirective + '). Se algo deixou de funcionar, mande esta mensagem.', [], 15000));
 window.addEventListener('beforeunload', e => { if (typeof lTimer !== 'undefined' && lTimer) commitNow(); if (dirty || saving) { e.preventDefault(); e.returnValue = ''; } });
 const tOv = id => (S.hub.textos[id] = S.hub.textos[id] || {});
 const pOv = id => (S.hub.fotos[id] = S.hub.fotos[id] || {});
@@ -2311,6 +2387,9 @@ function bind() {
   $('btnDrive').addEventListener('click', () => window.open('https://drive.google.com/drive/folders/' + S.caseId, '_blank', 'noopener'));
   $('btnAnexo').addEventListener('click', openAnexo);
   $('btnSan').addEventListener('click', () => { san.file = san.bytes = san.res = null; $('szPrev').textContent = ''; $('szDl').disabled = true; $('sanBox').hidden = false; });
+  $('btnOfc').addEventListener('click', openOfc);
+  $('ofClose').addEventListener('click', () => { $('ofcBox').hidden = true; });
+  $('ofPick').addEventListener('click', pickOfficial);
   $('szClose').addEventListener('click', () => { $('sanBox').hidden = true; san.file = san.bytes = san.res = null; $('szPrev').textContent = ''; });
   bindDrop($('szDrop'), $('szFile'), f => loadLaudoFile(f, 'sz'));
   $('szExtra').addEventListener('change', () => runSanitize('sz'));
@@ -2385,6 +2464,7 @@ function bind() {
     if (!$('editor').hidden) { if (e.key === 'Escape') { if (ed.sel >= 0) { edSelect(-1); drawEditor(); } else if (!ed.hist.length || confirm('Sair sem salvar as marcações?')) closeEditor(); } if ((e.ctrlKey || e.metaKey) && e.key === 'z') $('edUndo').click(); return; }
     if (!$('anexoBox').hidden) { if (e.key === 'Escape') $('axClose').click(); return; }
     if (!$('sanBox').hidden) { if (e.key === 'Escape') $('szClose').click(); return; }
+    if (!$('ofcBox').hidden) { if (e.key === 'Escape') $('ofcBox').hidden = true; return; }
     if (!$('closeBox').hidden) return;
     if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || tab !== 'pFoto') return;
     if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1);

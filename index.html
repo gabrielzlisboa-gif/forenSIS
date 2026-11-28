@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-HazWITCydvgrsT0VPLHKXaetdATj9nAAOVYJ9iZyrv8=' blob: https://accounts.google.com/gsi/; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://api.groq.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-+ChwsusTpO0H6R7jW7x0n37dUkPpLe448QQTe73yPvo=' blob: https://accounts.google.com/gsi/; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://api.groq.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>forenSIS</title>
 <meta name="theme-color" content="#0f1117">
@@ -211,9 +211,9 @@ body.vw-open .banners { position:fixed; left:0; right:0; z-index:16; max-width:6
     <div class="pad" style="flex:1;overflow-y:auto">
       <div class="card" id="noCase">
         <span class="label">Novo exame</span>
-        <p class="help">Beta: use números fictícios de 9000 a 9999.</p>
+        <p class="help">Ano e número do caso. De 9000 a 9999 são casos de teste (pasta DPT_BETA).</p>
         <div class="row">
-          <input class="field mono" id="newCase" inputmode="numeric" placeholder="2026 9001" autocomplete="off" style="flex:1">
+          <input class="field mono" id="newCase" inputmode="numeric" placeholder="2026 4151" autocomplete="off" style="flex:1">
           <button class="btn primary" id="btnOpenCase">Abrir</button>
         </div>
         <div class="row" id="recentCases"></div>
@@ -329,7 +329,7 @@ body.vw-open .banners { position:fixed; left:0; right:0; z-index:16; max-width:6
       <span class="label">Conta Google</span>
       <p class="help" id="sheetAcct">Desconectado.</p>
       <button class="btn primary" id="btnLogin">Entrar com Google</button>
-      <p class="help">Permissão restrita: o app só enxerga a pasta DPT_BETA que ele mesmo criou.</p>
+      <p class="help">Permissão restrita: o app só enxerga o que ele mesmo criou (DPT_BETA e os casos novos) e a pasta do ano escolhida no hub. Os casos antigos e o resto do Drive ficam fora do alcance.</p>
     </div>
     <div class="card">
       <span class="label">ID do cliente OAuth</span>
@@ -383,7 +383,7 @@ body.vw-open .banners { position:fixed; left:0; right:0; z-index:16; max-width:6
 <script>
 'use strict';
 /*PURE-START*/
-const VERSION = '0.4.6';
+const VERSION = '0.5.0';
 const BETA_ROOT = 'DPT_BETA';
 const SECTIONS = [
   { id: 'ext', name: 'Exame externo' },
@@ -491,12 +491,15 @@ function buildTranscript(caseName, photos, texts) {
   return parts.join('\n').trim() + '\n';
 }
 function normalizeCase(s) { return String(s || '').trim().replace(/\s+/g, ' '); }
-// Beta: só casos fictícios "AAAA 9xxx".
+// Caso = ano + número curto ("2026 4151"). De 9000 a 9999 são casos de teste, que ficam em DPT_BETA.
+const isTestCase = name => /^\d{4} 9\d{3}$/.test(name);
 function caseError(name) {
-  if (!/^\d{4} \d{3,6}$/.test(name)) return 'Use o formato "2026 9001".';
-  if (!/^\d{4} 9\d{3}$/.test(name)) return 'No beta, use apenas números fictícios de 9000 a 9999.';
+  if (!/^\d{4} \d{1,6}$/.test(name)) return 'Use o formato ano + número, ex.: "2026 4151".';
+  const y = Number(name.slice(0, 4)), now = new Date().getFullYear();
+  if (y < now - 2 || y > now + 1) return 'Ano ' + y + ' fora do esperado. Confira o número do caso.';
   return null;
 }
+const casePathOf = name => (isTestCase(name) ? BETA_ROOT + ' / Morto / ' : 'DPT / Morto / ') + name.slice(0, 4) + ' / ' + name;
 function pad(n, w) { return String(n).padStart(w || 2, '0'); }
 // Mesmo padrão da câmera do Android: IMG_AAAAMMDD_HHMMSSmmm.jpg
 function photoName(d) {
@@ -742,12 +745,28 @@ async function findChild(name, parent, mime) {
 async function folder(name, parent) {
   const found = await findChild(name, parent, FOLDER);
   if (found) return found;
-  const r = await api('POST', API + '/files?fields=id', JSON.stringify({ name, mimeType: FOLDER, parents: [parent], appProperties: { forensis: 'beta' } }), { 'Content-Type': 'application/json; charset=UTF-8' });
+  const r = await api('POST', API + '/files?fields=id', JSON.stringify({ name, mimeType: FOLDER, parents: [parent], appProperties: { forensis: 'app' } }), { 'Content-Type': 'application/json; charset=UTF-8' });
   return r.id;
 }
 function multipart(meta, blob, type) {
   const b = 'forensis' + Math.random().toString(36).slice(2);
   return { body: new Blob(['--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) + '\r\n--' + b + '\r\nContent-Type: ' + type + '\r\n\r\n', blob, '\r\n--' + b + '--']), ct: 'multipart/related; boundary=' + b };
+}
+
+// Pasta oficial do ano (DPT/Morto/<ano>): escolhida no hub com o seletor do Google e registrada em
+// DPT_BETA/forensis_config.json. Com o escopo drive.file, o app só tem acesso a essa pasta e ao que ele mesmo cria.
+class NoOfficial extends Error {}
+let appCfg = null, appCfgAt = 0;
+async function officialYear(year) {
+  const has = () => appCfg && appCfg.oficial && appCfg.oficial[year];
+  if (!has() && Date.now() - appCfgAt > 15000) {
+    appCfgAt = Date.now();
+    const root = await findChild(BETA_ROOT, 'root', FOLDER);
+    const id = root && await findChild('forensis_config.json', root, null);
+    try { appCfg = id ? JSON.parse(await (await api('GET', API + '/files/' + encodeURIComponent(id) + '?alt=media', null, null, true)).text()) : null; } catch (e) { if (e instanceof NeedLogin || e instanceof Offline) throw e; appCfg = null; }
+  }
+  if (!has()) throw new NoOfficial('Casos reais de ' + year + ' esperam a pasta oficial: no hub do computador, em “Pasta oficial”, escolha DPT › Morto › ' + year + '. As fotos continuam guardadas no celular.');
+  return appCfg.oficial[year].id;
 }
 
 // Pastas do caso (memorizadas no aparelho).
@@ -756,9 +775,9 @@ async function ensureCase(name) {
   if (caseFolderCache.has(name)) return caseFolderCache.get(name);
   const rec = (await dbGet('cases', name)) || { name, createdAt: Date.now() };
   if (!rec.folders) {
-    const root = await folder(BETA_ROOT, 'root');
-    const morto = await folder('Morto', root);
-    const year = await folder(name.slice(0, 4), morto);
+    let root, year;
+    if (isTestCase(name)) { root = await folder(BETA_ROOT, 'root'); year = await folder(name.slice(0, 4), await folder('Morto', root)); }
+    else root = year = await officialYear(name.slice(0, 4));
     const c = await folder(name, year);
     const originais = await folder('Originais', c);
     const editadas = await folder('Editadas', c);
@@ -776,6 +795,11 @@ async function ensureCase(name) {
 // ── Fila de envio ───────────────────────────────────────────────────────────
 let queueBusy = false, queueTimer = null, queueAgain = false;
 const remoteManifests = new Map();
+const waitOfc = new Set();
+function noOfc(name, e) {
+  for (const p of [...waitOfc]) if (p.slice(0, 4) === name.slice(0, 4)) return waitOfc.add(name);
+  waitOfc.add(name); banner('ofc-' + name.slice(0, 4), 'warn', e.message, [{ label: 'Tentar de novo', fn: () => { appCfgAt = 0; kickQueue(); } }]);
+}
 function kickQueue(delay) { clearTimeout(queueTimer); queueTimer = setTimeout(runQueue, delay || 0); }
 // Caso fechado e trancado no computador: o celular não envia mais nada para a pasta dele.
 const closedCheck = new Map();
@@ -817,13 +841,13 @@ function warnClosed(name, when) {
 }
 async function runQueue() {
   if (queueBusy) { queueAgain = true; return; } // chegou foto nova durante o envio: roda de novo ao terminar
-  queueBusy = true; queueAgain = false;
+  queueBusy = true; queueAgain = false; waitOfc.clear();
   try {
     const all = (await dbAll('photos')).filter(p => p.status === 'queued' || p.status === 'uploaded').sort((a, b) => a.takenAt - b.takenAt);
     for (const p of all) {
       if (!tokenValid()) { needLogin(); break; }
-      if (await caseClosed(p.caseName)) continue;
-      await sendOne(p);
+      if (waitOfc.has(p.caseName)) continue;
+      try { if (await caseClosed(p.caseName)) continue; await sendOne(p); } catch (e) { if (!(e instanceof NoOfficial)) throw e; noOfc(p.caseName, e); }
       refresh();
     }
     await freeVerified();
@@ -835,12 +859,12 @@ async function runQueue() {
     }
     for (const c of (await dbAll('cases')).filter(c => c.dirtyAt && !(c.syncedAt >= c.dirtyAt))) {
       if (!tokenValid()) { needLogin(); break; }
-      if (await caseClosed(c.name)) continue;
+      if (waitOfc.has(c.name)) continue;
       const started = Date.now();
-      await writeManifest(c.name);
-      await writeTranscript(c.name);
+      try { if (await caseClosed(c.name)) continue; await writeManifest(c.name); await writeTranscript(c.name); } catch (e) { if (!(e instanceof NoOfficial)) throw e; noOfc(c.name, e); continue; }
       await updateCase(c.name, r => { r.syncedAt = started; });
     }
+    for (const k of [...bannersByKey.keys()]) if (k.startsWith('ofc-') && ![...waitOfc].some(n => k === 'ofc-' + n.slice(0, 4))) dropBanner(k);
   } catch (e) {
     for (const p of await dbAll('photos')) if (p.sending) await patchPhoto(p.id, { sending: false });
     if (e instanceof NeedLogin) needLogin();
@@ -871,7 +895,7 @@ async function sendOne(p) {
     if (already.files && already.files[0]) {
       p = await patchPhoto(p.id, { status: 'uploaded', driveId: already.files[0].id, remoteSha: already.files[0].sha256Checksum || null, sending: false });
     } else {
-    const mp = multipart({ name: p.name, parents: [c.folders.originais], appProperties: { forensis: 'beta', sha256: p.sha256, secao: p.sec, registro: p.id } }, blob, 'image/jpeg');
+    const mp = multipart({ name: p.name, parents: [c.folders.originais], appProperties: { forensis: 'app', sha256: p.sha256, secao: p.sec, registro: p.id } }, blob, 'image/jpeg');
     const r = await api('POST', UPL + '?uploadType=multipart&fields=id,sha256Checksum', mp.body, { 'Content-Type': mp.ct });
     p = await patchPhoto(p.id, { status: 'uploaded', driveId: r.id, remoteSha: r.sha256Checksum || null, sending: false });
     }
@@ -935,7 +959,7 @@ async function writeManifest(caseName) {
   if (c.manifestId) {
     await api('PATCH', UPL + '/' + encodeURIComponent(c.manifestId) + '?uploadType=media&fields=id', json, { 'Content-Type': 'application/json' });
   } else {
-    const mp = multipart({ name: 'caso.json', parents: [c.folders.caseId], mimeType: 'application/json', appProperties: { forensis: 'beta' } }, json, 'application/json');
+    const mp = multipart({ name: 'caso.json', parents: [c.folders.caseId], mimeType: 'application/json', appProperties: { forensis: 'app' } }, json, 'application/json');
     const r = await api('POST', UPL + '?uploadType=multipart&fields=id', mp.body, { 'Content-Type': mp.ct });
     await updateCase(caseName, { manifestId: r.id });
   }
@@ -947,7 +971,7 @@ async function writeTranscript(caseName) {
   if (c.transcriptId) {
     await api('PATCH', UPL + '/' + encodeURIComponent(c.transcriptId) + '?uploadType=media&fields=id', txt, { 'Content-Type': 'text/plain; charset=UTF-8' });
   } else {
-    const mp = multipart({ name: 'transcricao.txt', parents: [c.folders.caseId], mimeType: 'text/plain', appProperties: { forensis: 'beta' } }, txt, 'text/plain; charset=UTF-8');
+    const mp = multipart({ name: 'transcricao.txt', parents: [c.folders.caseId], mimeType: 'text/plain', appProperties: { forensis: 'app' } }, txt, 'text/plain; charset=UTF-8');
     const r = await api('POST', UPL + '?uploadType=multipart&fields=id', mp.body, { 'Content-Type': mp.ct });
     await updateCase(caseName, { transcriptId: r.id });
   }
@@ -1544,7 +1568,7 @@ async function refresh() {
     if (!name) renderRecent();
     else {
       $('caseNo').textContent = name;
-      $('casePath').textContent = BETA_ROOT + ' / Morto / ' + name.slice(0, 4) + ' / ' + name;
+      $('casePath').textContent = casePathOf(name);
       $('syncTitle').textContent = plural(c.total, 'foto', 'fotos') + ' · ' + plural(nt, 'descrição', 'descrições');
       $('syncQueue').textContent = c.queued ? c.queued + ' na fila' : '';
       $('syncBar').style.width = (c.total ? Math.round(c.verified / c.total * 100) : 0) + '%';

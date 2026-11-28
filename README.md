@@ -1,21 +1,28 @@
-# forenSIS (beta)
+# forenSIS (piloto)
 
 App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do celular de serviço para o Google Drive com conferência de integridade (SHA-256), e um hub no computador para revisar, escrever o laudo e fechar o caso.
 
-**Estado:** app do celular v0.4.6 · hub v0.7.0. Fases 0 a 4 feitas; fase 5 por fazer.
+**Estado:** app do celular v0.5.0 · hub v0.8.0. Fases 0 a 4 feitas; fase 5 em andamento (piloto com casos reais, em paralelo ao fluxo atual).
 
-## Isolamento do beta
+## Casos reais e casos de teste
 
-- Endereço próprio; o app de ditado atual (`transcricao-forense`) não é alterado.
-- Permissão restrita do Drive (`drive.file`): o app só enxerga o que ele mesmo criou (`DPT_BETA/Morto/2026/…`) e não consegue ver nem alterar `DPT/`.
-- Só casos fictícios, de `2026 9000` a `2026 9999`.
+- O caso é **ano + número curto** (`2026 4151`). De `9000` a `9999` são casos de teste, que ficam em `DPT_BETA/Morto/<ano>/`.
+- Casos reais vão para a **pasta oficial do ano** (`DPT/Morto/<ano>`), escolhida no hub em **Pasta oficial** pelo seletor do Google (Google Picker), uma vez por ano. A escolha fica em `DPT_BETA/forensis_config.json`, que o celular lê.
+- Permissão restrita do Drive (`drive.file`): o app só alcança o que ele mesmo criou e a pasta do ano escolhida. Os casos antigos, os arquivos do script e o resto do `DPT/` continuam invisíveis e intocados.
+- Caso real sem pasta oficial escolhida: as fotos ficam guardadas no celular, com aviso, e sobem quando a pasta for escolhida.
+- Endereço próprio; o app de ditado atual (`transcricao-forense`) não é alterado e segue como reserva durante o piloto.
+
+### Configurar a pasta oficial (uma vez)
+1. No Google Cloud, no mesmo projeto do ID do cliente OAuth: ativar a **Google Picker API**.
+2. Em Credenciais, criar uma **chave de API**; restringir a sites `https://gabrielzlisboa-gif.github.io/*` e à API Google Picker.
+3. No hub: **Pasta oficial** → colar a chave → **Escolher a pasta do ano…** → DPT › Morto › 2026. A chave fica só neste navegador.
 
 ## Segurança
 
-- **Drive:** escopo `drive.file` — o app só alcança o que ele mesmo criou. Mantido no lançamento (ver fase 5).
+- **Drive:** escopo `drive.file` — o app só alcança o que ele mesmo criou e a pasta do ano escolhida no seletor do Google.
 - **Conta Google:** verificação em duas etapas.
 - **Caso fechado:** `.7z` com AES-256 e nomes cifrados; senha de no mínimo 8 caracteres, nunca gravada.
-- **Política de segurança de conteúdo (CSP)** nas duas páginas: só roda o script do próprio app (conferido pelo hash), o login do Google e arquivos do site; a página só conversa com o Drive, o login do Google e o Groq (o hub, sem o Groq). Bloqueia script injetado e envio de dados para qualquer outro endereço. **Depois de editar o `<script>` de `index.html` ou `hub.html`, rode `python3 tools/csp.py`**: sem isso a página não abre (os testes acusam).
+- **Política de segurança de conteúdo (CSP)** nas duas páginas: só roda o script do próprio app (conferido pelo hash), o login do Google e arquivos do site (o hub também carrega o seletor de pastas do Google, `apis.google.com`, só quando aberto); a página só conversa com o Drive, o login do Google e o Groq (o hub, sem o Groq). Bloqueia script injetado e envio de dados para qualquer outro endereço. **Depois de editar o `<script>` de `index.html` ou `hub.html`, rode `python3 tools/csp.py`**: sem isso a página não abre (os testes acusam).
 - **Sem dependências de terceiros em tempo de execução** além do login do Google: fontes (Inter e JetBrains Mono, licença OFL) e 7-Zip servidos pelo próprio site.
 - **Ditado:** o áudio vai ao Groq; não contém dados pessoais.
 - Decisões do beta (uso pessoal): endereço `github.io` compartilhado com o `transcricao-forense` e repositório público mantidos; sem PIN próprio no celular (vale o bloqueio do Android).
@@ -74,13 +81,13 @@ App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do 
 | 2.1 | Uso em campo: instalação, renovação do login, arrastar texto | feita |
 | 3 | Hub: fotos, anotações, laudo, anexo | feita (ajustes contínuos) |
 | 4 | Fechamento, reabertura, sanitizador, teste com caso grande | feita |
-| 5 | Lançamento | por fazer |
+| 5 | Lançamento | em andamento: piloto com casos reais |
 
 ### 5 — Lançamento
 - Dividir o `hub.html` (mais de 2.200 linhas) em arquivos por função — laudo, anotações, anexo, sanitizador, fechamento — para facilitar manutenção e auditoria de segurança. Sem mudança para o usuário. Com o código em arquivos, a CSP passa a valer sem o hash (e sem o `tools/csp.py`).
 - Validar com o DPT o uso de conta Google pessoal para as fotos e o envio do áudio do ditado ao Groq.
-- Pasta real **sem acesso ao Drive inteiro**: continuar com `drive.file` e, uma vez, escolher a pasta `DPT/Morto` pelo seletor do Google (Google Picker). Isso dá ao app acesso só àquela pasta, para criar os casos novos dentro dela; os casos antigos e o resto do Drive continuam fora do alcance. Exige uma chave de API do Picker, restrita ao endereço do app.
-- Fim do limite de casos fictícios.
+- ~~Pasta real sem acesso ao Drive inteiro (Picker + `drive.file`)~~ e ~~fim do limite de casos fictícios~~: feitos (app v0.5.0, hub v0.8.0).
+- Piloto em paralelo: casos reais no forenSIS, laudo oficial pelo fluxo de sempre; comparar tempo, fotos perdidas, problemas de envio e qualidade do rascunho.
 
 ### Adiados
 - Domínio próprio (o `github.io` é compartilhado com o `transcricao-forense`; reavaliar se outros projetos forem publicados ali).

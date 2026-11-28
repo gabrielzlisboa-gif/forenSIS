@@ -29,8 +29,11 @@ COMMON = {
 PAGES = {
     # celular: Drive, login do Google e transcrição no Groq; o microfone usa um AudioWorklet criado de um blob
     'index.html': {'script-src': ["'self'", 'blob:', GIS], 'connect-src': ["'self'", 'https://www.googleapis.com', GIS, 'https://api.groq.com']},
-    # hub: Drive e login do Google; o 7-Zip roda em WebAssembly
-    'hub.html': {'script-src': ["'self'", "'wasm-unsafe-eval'", GIS], 'connect-src': ["'self'", 'https://www.googleapis.com', GIS]},
+    # hub: Drive e login do Google; o 7-Zip roda em WebAssembly; o seletor de pastas do Google (Picker) para a pasta oficial
+    'hub.html': {'script-src': ["'self'", "'wasm-unsafe-eval'", GIS, 'https://apis.google.com'], 'connect-src': ["'self'", 'https://www.googleapis.com', GIS],
+                 'frame-src': [GIS, 'https://docs.google.com', 'https://drive.google.com', 'https://accounts.google.com'],
+                 'style-src': ["'self'", "'unsafe-inline'", GIS + 'style', 'https://apis.google.com'],
+                 'img-src': ["'self'", 'data:', 'blob:', 'https://*.googleusercontent.com', 'https://*.gstatic.com', 'https://ssl.gstatic.com']},
 }
 META = re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">\n')
 
