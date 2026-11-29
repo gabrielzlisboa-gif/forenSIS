@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-qLtXo+hgyhMAMRSXkiuGvGHv8dODDkO+n5Gp57L7Fik=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-rX8hHozUxI2coC19H7I43xh7cXIBsyYgk8+2TjoqM98=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>forenSIS · Hub</title>
@@ -130,11 +130,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 /* aba Laudo: etapas, editor com marcadores de foto, tira de fotos, painel da foto, Parte B */
 .layout.inlaudo { grid-template-columns:minmax(0, 1fr); }
 .layout.inlaudo > aside { display:none; }
-.lsteps { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
-.lsteps > button { height:32px; padding:0 14px; border-radius:16px; border:1px solid var(--border-strong); background:transparent; color:var(--text-sec); font-size:13px; }
-.lsteps > button.on { border-color:var(--accent-border); background:var(--accent-dim); color:var(--accent); font-weight:600; }
-.lsteps > span[aria-hidden] { color:var(--text-muted); }
-.lviews { display:flex; align-items:center; gap:6px; margin-left:12px; }
+.lviews { display:flex; align-items:center; gap:6px; margin-right:6px; }
 .lvt { height:28px; padding:0 12px; border-radius:14px; border:1px solid var(--border-strong); background:transparent; color:var(--text-muted); font-size:12px; }
 .lvt[aria-pressed="true"] { border-color:var(--accent-border); background:var(--accent-dim); color:var(--accent); }
 .lmin { min-width:28px; font-weight:600; }
@@ -143,7 +139,6 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 .lwork.notodas .lside { flex:1; }
 .lwork.nofoto.notodas .lcol { display:none; }
 .lwork.nofoto.notodas { grid-template-columns:minmax(0, 1fr); grid-template-areas:"main"; }
-.lwork.rev.nofoto.notodas { grid-template-columns:minmax(240px, 300px) minmax(0, 1fr); grid-template-areas:"partb main"; }
 .lbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
 .lbar .ck2 { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text-sec); }
 .lmissing { display:flex; flex-wrap:nowrap; gap:6px; align-items:center; height:42px; overflow-x:auto; overflow-y:hidden; white-space:nowrap; margin-bottom:10px; padding:0 10px; border:1px solid var(--amber-border); background:var(--amber-dim); border-radius:8px; }
@@ -154,8 +149,6 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 .chipn .x { height:30px; width:28px; border:1px solid var(--amber-border); border-left:none; border-radius:0 15px 15px 0; background:transparent; color:var(--amber); }
 .lwork { display:grid; gap:14px; align-items:start; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); grid-template-areas:"main side"; }
 .lwork.half { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); }
-.lwork.rev { grid-template-columns:minmax(240px, 300px) minmax(0, 2fr) minmax(0, 1fr); grid-template-areas:"partb main side"; }
-.lwork.rev.half { grid-template-columns:minmax(240px, 300px) minmax(0, 1fr) minmax(0, 1fr); }
 .lmain { grid-area:main; min-width:0; }
 .ledit { border:1px solid var(--border-strong); border-radius:10px; background:var(--surface); padding:16px 20px; font:14px/1.8 var(--sans); min-height:360px; outline:none; white-space:pre-wrap; overflow-wrap:anywhere; }
 .ledit:focus { border-color:var(--accent-border); }
@@ -189,27 +182,8 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 .lstrip .st .lb { display:flex; justify-content:space-between; gap:4px; padding:3px 6px; font-size:11.5px; white-space:nowrap; }
 .lstrip .st .ok { color:var(--accent); }
 .lstrip .st .no { color:var(--amber); }
-.lpartb { grid-area:partb; display:flex; flex-direction:column; gap:10px; position:sticky; top:0; max-height:max(320px, min(calc(100vh - 340px), 640px)); overflow-y:auto; min-width:0; }
-.lconf { border:1px solid var(--accent-border); border-radius:10px; background:var(--accent-dim); padding:10px 12px; font-size:13px; display:flex; flex-direction:column; gap:6px; }
-.lconf.warn { border-color:var(--amber-border); background:var(--amber-dim); }
-.lconf.warn b { color:var(--amber); }
-.lconf p { margin:0; line-height:1.5; }
-.lconf .row { display:flex; gap:6px; flex-wrap:wrap; }
-.lpb { border:1px solid var(--border-strong); border-radius:10px; background:var(--surface); padding:10px 12px; font-size:13px; }
-.lpbh { display:flex; gap:8px; align-items:baseline; margin-bottom:6px; }
 .pbl { white-space:pre-wrap; line-height:1.5; min-height:1em; }
 .pbl.crit { color:#ff9b9b; } .pbl.warn { color:var(--amber); } .pbl.info { color:#9fb4ff; } .pbl.ref { color:var(--text-sec); }
-.lsent { font-size:12px; color:var(--text-sec); }
-.lsent summary { cursor:pointer; }
-.lsent pre { white-space:pre-wrap; font:12px/1.6 var(--mono); border:1px solid var(--border); border-radius:8px; padding:8px 10px; margin:6px 0 0; color:var(--text-sec); }
-.lsend { display:grid; grid-template-columns:minmax(0, 2fr) minmax(300px, 1fr); gap:20px; align-items:start; }
-.lmsgh { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; margin-bottom:8px; }
-.lmsg pre { margin:0; white-space:pre-wrap; font:12.5px/1.65 var(--mono); border:1px solid var(--border-strong); border-radius:10px; background:var(--surface); padding:14px 18px; max-height:calc(100vh - 280px); overflow:auto; color:var(--text-sec); }
-.lsteps2 { display:flex; flex-direction:column; gap:14px; }
-.lsteps2 .card { border:1px solid var(--border-strong); border-radius:10px; background:var(--surface); padding:14px; display:flex; flex-direction:column; gap:10px; }
-.lsteps2 .card p { margin:0; font-size:13px; color:var(--text-sec); line-height:1.5; }
-.lsteps2 textarea { min-height:140px; border-radius:8px; border:1px solid var(--border-strong); background:var(--bg); padding:10px; font:12.5px/1.5 var(--mono); resize:vertical; }
-.lsteps2 .btn { align-self:flex-start; }
 .cites { margin-top:10px; display:flex; flex-direction:column; gap:4px; font-size:12.5px; }
 .cites b { font-size:12px; color:var(--text-sec); font-weight:600; }
 .cites p { margin:0; padding:4px 8px; border-left:2px solid var(--accent-border); color:var(--text); line-height:1.45; }
@@ -330,45 +304,22 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
         </div>
       </section>
       <section class="pane" id="pLaudo" hidden>
-        <nav class="lsteps" id="lSteps" aria-label="Etapas do laudo">
-          <button data-st="1">1 · Rascunho</button><span aria-hidden="true">→</span>
-          <button data-st="2">2 · Enviar à IA</button><span aria-hidden="true">→</span>
-          <button data-st="3">3 · Revisão → Word</button>
-          <span class="grow"></span>
+        <div class="lbar" id="lBar1">
+          <button class="btn sm ghost" id="lUndo" disabled title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
+          <button class="btn sm ghost" id="lRedoH" disabled title="Refazer (Ctrl+Y ou Ctrl+Shift+Z)">↷ Refazer</button>
+          <button class="btn sm ghost" id="lRedo" title="Monta de novo o texto com todos os ditados">Remontar dos ditados</button>
           <span class="hint" id="laudoInfo"></span>
+          <span class="grow"></span>
           <span class="lviews" id="lViews" role="group" aria-label="O que mostrar ao lado do texto"><span class="hint">Mostrar:</span>
             <button class="lvt" id="lvFoto" title="Mostrar ou minimizar o bloco “Fotos desta frase”">Fotos desta frase</button>
             <button class="lvt" id="lvTodas" title="Mostrar ou minimizar o bloco “Fotos do exame”">Fotos do exame</button>
           </span>
-        </nav>
-        <div class="lbar" id="lBar1">
-          <button class="btn sm ghost" id="lUndo" disabled title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
-          <button class="btn sm ghost" id="lRedoH" disabled title="Refazer (Ctrl+Y ou Ctrl+Shift+Z)">↷ Refazer</button>
-          <button class="btn sm ghost" id="lRedo" title="Monta de novo o rascunho com todos os ditados">Remontar dos ditados</button>
-          <span class="grow"></span>
-          <label class="ck2" title="Marca para o texto copiado levar “(foto N)” onde há foto vinculada; desmarcado, vai só o texto"><input type="checkbox" class="lRefsCk" id="lRefs1"> Copiar com “(foto N)”</label>
-          <button class="btn ghost" id="lCopy1" title="Para usar o rascunho direto, sem passar pela IA">Copiar rascunho para o Word</button>
-          <button class="btn primary" id="lToSend">Enviar à IA →</button>
-        </div>
-        <div class="lbar" id="lBar3" hidden>
-          <button class="btn sm ghost" id="lUndo3" disabled title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
-          <button class="btn sm ghost" id="lRedo3" disabled title="Refazer (Ctrl+Y ou Ctrl+Shift+Z)">↷ Refazer</button>
-          <button class="btn sm ghost" id="lNewResp">Colar nova resposta</button>
-          <span class="grow"></span>
-          <label class="ck2" title="Marca para o texto copiado levar “(foto N)” onde há foto vinculada; desmarcado, vai só o texto"><input type="checkbox" class="lRefsCk" id="lRefs"> Copiar com “(foto N)”</label>
+          <label class="ck2" title="Marcado, o texto copiado leva “(foto N)” onde há foto vinculada; desmarcado, vai só o texto"><input type="checkbox" id="lRefs"> com “(foto N)”</label>
           <button class="btn ghost" id="lTxt">Baixar .txt</button>
-          <button class="btn primary" id="lCopyA">Copiar Parte A para o Word</button>
+          <button class="btn primary" id="lCopy">Copiar texto</button>
         </div>
         <div class="lmissing none" id="lNovos"></div>
         <div class="lwork draft" id="lWork">
-          <aside class="lpartb" id="lPartB" hidden aria-label="Parte B da IA e conferência">
-            <div class="lconf" id="lConf"></div>
-            <div class="lpb">
-              <div class="lpbh"><b>Parte B da IA</b><span class="hint">não vai para o Word</span></div>
-              <div id="lPartBTxt"></div>
-            </div>
-            <details class="lsent"><summary>Rascunho enviado</summary><pre id="lSent"></pre></details>
-          </aside>
           <div class="lmain">
             <div class="ledit" id="ledit" contenteditable="true" spellcheck="true" lang="pt-BR" role="textbox" aria-multiline="true" aria-label="Texto do laudo"></div>
           </div>
@@ -394,27 +345,6 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
             <div class="lstrip" id="lStrip"></div>
           </div>
           </div>
-        </div>
-        <div class="lsend" id="lSend" hidden>
-          <section class="lmsg" aria-label="O que vai para o projeto">
-            <div class="lmsgh"><b>O que vai para o seu projeto</b><span class="hint">só texto · nenhuma foto, nome, número do caso ou data</span></div>
-            <pre id="lMsg"></pre>
-            <p class="hint">A nota do forenSIS vai antes do ditado e só acrescenta a regra dos marcadores; as instruções do projeto continuam valendo.</p>
-          </section>
-          <section class="lsteps2" aria-label="Passos">
-            <div class="card">
-              <b>1 · Copiar e levar ao projeto</b>
-              <p>Cole no projeto “Laudos necropsia”, como você já faz. Se houver outras rodadas lá (dúvidas, “detalhar 2”), traga só a resposta final.</p>
-              <button class="btn primary" id="lCopyMsg">Copiar para o projeto</button>
-            </div>
-            <div class="card">
-              <b>2 · Trazer a resposta</b>
-              <label class="f">Resposta da IA (inteira: Parte A, “---” e Parte B)<textarea id="lResp" rows="8" placeholder="Cole aqui a resposta do projeto"></textarea></label>
-              <button class="btn" id="lUseResp">Conferir e revisar →</button>
-              <p class="hint" id="lSendState"></p>
-            </div>
-            <button class="btn ghost" id="lBack1">← Voltar ao rascunho</button>
-          </section>
         </div>
       </section>
     </main>
@@ -512,7 +442,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 <script>
 'use strict';
 /*PURE-START*/
-const HUB_VERSION = '0.8.5';
+const HUB_VERSION = '0.9.0';
 // Mesmas seções do app do celular (o teste confere que continuam iguais).
 const SECTIONS = [
   { id: 'ext', name: 'Exame externo' },
@@ -612,13 +542,6 @@ function codedToDoc(text, codeToId) {
   while (doc.length && !doc[0].length) doc.shift();
   while (doc.length && !doc[doc.length - 1].length) doc.pop();
   return { doc, found, unknown };
-}
-// Resposta do projeto: Parte A (laudo) e Parte B (avisos), separadas por uma linha "---". Os títulos "PARTE A/B" saem.
-function splitResposta(raw) {
-  const lines = String(raw).replace(/\r/g, '').split('\n');
-  const i = lines.findIndex((l, k) => /^\s*(-{3,}|_{3,}|\*{3,})\s*$/.test(l) && lines.slice(0, k).some(x => x.trim()));
-  const strip = (ls, re) => { const k = ls.findIndex(x => x.trim()); return k >= 0 && re.test(ls[k].replace(/[*#_:]/g, ' ').trim()) ? ls.slice(k + 1) : ls; };
-  return { a: strip(i < 0 ? lines : lines.slice(0, i), /^PARTE A\b/i).join('\n').trim(), b: i < 0 ? '' : strip(lines.slice(i + 1), /^PARTE B\b/i).join('\n').trim(), sep: i >= 0 };
 }
 // Frases de um parágrafo, em posições (letras e marcadores contam 1). Marcador logo depois do ponto pertence à frase anterior.
 function sentences(par) {
@@ -891,7 +814,7 @@ async function openCase(name) {
   const c = S.cases.find(x => x.name === name); if (!c) return;
   ls.set('forensis_hub_case', name);
   Object.assign(S, { name, caseId: c.id, sel: null, ver: 0, manifest: null, hub: null, hubId: null, files: new Map() });
-  lStage = 0; lCaretPos = null; lShowIdx = 0; lHistReset();
+  lCaretPos = null; lShowIdx = 0; lHistReset();
   $('stateBox').hidden = false; $('layout').hidden = true; $('stateTxt').textContent = 'Abrindo o caso ' + name + '…';
   for (const id of ['btnReload', 'btnAnexo', 'btnClose']) $(id).hidden = true;
   $('btnDrive').hidden = false; $('cleanBox').hidden = true;
@@ -1257,8 +1180,7 @@ function renderPhoto() {
     // onde a foto aparece no texto do laudo (o vínculo lá é o marcador; o ditado acima não muda)
     const cites = $('phCites'); cites.textContent = '';
     const add = (title, doc) => { const xs = doc ? citations(doc, p.id) : []; if (!xs.length) return; cites.append(h('b', null, title)); for (const x of xs) cites.append(h('p', null, x)); };
-    if (S.hub.rascunho) add('Citada no rascunho', S.hub.rascunho.doc);
-    if (S.hub.ia && S.hub.ia.parteA) add('Citada na revisão', S.hub.ia.parteA);
+    if (S.hub.rascunho) add('Citada no texto do laudo', S.hub.rascunho.doc);
     if (S.hub.rascunho && !cites.children.length) cites.append(h('span', { class: 'hint' }, 'Ainda não citada no texto do laudo.'));
   }
   const sel = $('phSecSel'); if (!sel.options.length) for (const s of SECTIONS) sel.append(h('option', { value: s.id }, s.name));
@@ -1289,24 +1211,21 @@ function descCard(t, pid) {
 }
 
 // ── Laudo: rascunho → IA (seu projeto do Claude) → revisão → Word ─────────────
-// Rascunho e revisão são só texto e marcadores de foto (normRuns). O ditado do celular nunca muda aqui:
-// o rascunho nasce dos ditados uma vez e depois é independente. A IA recebe só o texto, com ⟦F3⟧ no lugar das fotos.
-const L_NOTA = '[forenSIS] Os marcadores ⟦F1⟧, ⟦F2⟧… identificam as fotografias do exame. Na Parte A, mantenha cada marcador logo depois do trecho que descreve o achado fotografado, mesmo ao reescrever, reorganizar ou numerar os itens. Não crie, não duplique, não junte e não remova marcadores. Textos-padrão continuam literais: o marcador vai depois do achado inserido, nunca no meio do texto fixo. Se não souber onde um marcador se encaixa, deixe-o no fim do parágrafo correspondente e avise na Parte B. Os marcadores são a única exceção à regra de não haver comentários na Parte A: o forenSIS os converte antes da impressão. Não use marcadores na Parte B.';
-let lStage = 0;            // 1 rascunho · 2 enviar à IA · 3 revisão (0: decide pela situação do caso)
+// O texto do laudo é só texto e marcadores de foto (normRuns). O ditado do celular nunca muda aqui: o texto nasce
+// dos ditados uma vez e depois é independente. O trabalho do forenSIS termina no "Copiar texto" (a IA e o Word ficam por sua conta).
 let lCaretPos = null;      // último cursor no editor: { p, o } (o conta letras e marcadores)
 let lTimer = null, lForce = false, lShowIdx = 0;
 const lShow = { foto: true, todas: true };
 try { Object.assign(lShow, JSON.parse(ls.get('forensis_hub_lshow', '{}'))); } catch (e) {}
 function setShow(k, on) { lShow[k] = on; ls.set('forensis_hub_lshow', JSON.stringify(lShow)); renderLaudo(); }
 let lsize = ls.get('forensis_hub_lsize', 'third'), lsVer = -1, lsSeq = 0, lsUrl = null, lsShown = null;
-const lH = { 1: { undo: [], redo: [] }, 3: { undo: [], redo: [] }, last: null, at: 0, burst: 0, caret: null };
-function lHistReset(n) { for (const k of n ? [n] : [1, 3]) lH[k] = { undo: [], redo: [] }; lH.last = null; }
-const hasRev = () => !!(S.hub && S.hub.ia && Array.isArray(S.hub.ia.parteA));
-const curDoc = () => lStage === 3 ? S.hub.ia.parteA : S.hub.rascunho.doc;
-function setCurDoc(doc) { const o = lStage === 3 ? S.hub.ia : S.hub.rascunho; if (lStage === 3) o.parteA = doc; else o.doc = doc; o.editadoEm = new Date().toISOString(); }
-// O que o desfazer guarda: no rascunho, o texto e quais ditados já entraram; na revisão, a Parte A.
-const lSnap = () => JSON.stringify(lStage === 3 ? S.hub.ia.parteA : { doc: S.hub.rascunho.doc, incluidos: S.hub.rascunho.incluidos });
-function lUnsnap(s) { const o = JSON.parse(s); if (lStage === 3) S.hub.ia.parteA = o; else Object.assign(S.hub.rascunho, o); }
+const lH = { undo: [], redo: [], last: null, at: 0, burst: 0, caret: null };
+function lHistReset() { lH.undo = []; lH.redo = []; lH.last = null; }
+const curDoc = () => S.hub.rascunho.doc;
+function setCurDoc(doc) { S.hub.rascunho.doc = doc; S.hub.rascunho.editadoEm = new Date().toISOString(); }
+// O que o desfazer guarda: o texto e quais ditados já entraram.
+const lSnap = () => JSON.stringify({ doc: S.hub.rascunho.doc, incluidos: S.hub.rascunho.incluidos });
+function lUnsnap(s) { Object.assign(S.hub.rascunho, JSON.parse(s)); }
 const clone = x => JSON.parse(JSON.stringify(x));
 
 // ── Descrições (aba Fotos): texto e fotos do ditado, com a camada do hub ──
@@ -1411,7 +1330,7 @@ function placeCaret(pos) {
 
 // ── Gravar: digitação (com espera curta) e comandos (direto no documento) ──
 function lRecord(before, kind) {
-  const H = lH[lStage], now = Date.now();
+  const H = lH, now = Date.now();
   const merge = kind === 'typing' && lH.last === 'typing' && now - lH.at < 1200 && now - lH.burst < 8000;
   if (!merge) { H.undo.push({ s: before, c: lH.caret }); if (H.undo.length > 200) H.undo.shift(); if (kind === 'typing') lH.burst = now; }
   H.redo = []; lH.last = kind; lH.at = now;
@@ -1467,19 +1386,19 @@ function insertMarker(f) {
   insertLines([line], 'marker');
 }
 
-// ── Desfazer e refazer (por etapa: rascunho e revisão têm históricos próprios) ──
+// ── Desfazer e refazer ──
 function lStep(dir) {
-  if (!S.hub || lStage === 2) return;
+  if (!S.hub) return;
   commitNow();
-  const H = lH[lStage], from = dir === 'undo' ? H.undo : H.redo, to = dir === 'undo' ? H.redo : H.undo;
+  const H = lH, from = dir === 'undo' ? H.undo : H.redo, to = dir === 'undo' ? H.redo : H.undo;
   const e = from.pop(); if (!e) return;
   to.push({ s: lSnap(), c: caretPos() || lCaretPos });
-  lUnsnap(e.s); (lStage === 3 ? S.hub.ia : S.hub.rascunho).editadoEm = new Date().toISOString();
+  lUnsnap(e.s); S.hub.rascunho.editadoEm = new Date().toISOString();
   lH.last = null; lForce = true; changed();
   if (e.c) placeCaret(e.c);
   lH.caret = e.c || null; renderLaudoSide(); renderHist();
 }
-function renderHist() { const H = lH[lStage] || { undo: [], redo: [] }; for (const id of ['lUndo', 'lUndo3']) $(id).disabled = !H.undo.length; for (const id of ['lRedoH', 'lRedo3']) $(id).disabled = !H.redo.length; }
+function renderHist() { $('lUndo').disabled = !lH.undo.length; $('lRedoH').disabled = !lH.redo.length; }
 
 // ── Copiar, recortar e colar: entre os editores do forenSIS os marcadores viajam como ⟦F3⟧ ──
 function selectionDoc() {
@@ -1505,21 +1424,13 @@ function edPaste(e) {
 }
 
 // ── Tela da aba Laudo ──
-function setStage(n) { if (S.hub && lStage !== 2) commitNow(); lStage = n; lCaretPos = null; lShowIdx = 0; lForce = true; renderLaudo(); }
 function renderLaudo() {
   if (!S.hub || !S.view || tab !== 'pLaudo') return;
   ensureRascunho();
-  if (!lStage) lStage = hasRev() ? 3 : 1;
-  if (lStage === 3 && !hasRev()) lStage = 1;
-  for (const b of document.querySelectorAll('#lSteps button[data-st]')) { const n = Number(b.dataset.st); b.classList.toggle('on', n === lStage); b.disabled = n === 3 && !hasRev(); b.setAttribute('aria-current', n === lStage ? 'step' : 'false'); }
-  $('lWork').hidden = lStage === 2; $('lSend').hidden = lStage !== 2;
-  $('lWork').className = 'lwork ' + (lStage === 3 ? 'rev' : 'draft') + (lsize === 'half' ? ' half' : '') + (lShow.foto ? '' : ' nofoto') + (lShow.todas ? '' : ' notodas');
-  $('lViews').hidden = lStage === 2;
+  $('lWork').className = 'lwork' + (lsize === 'half' ? ' half' : '') + (lShow.foto ? '' : ' nofoto') + (lShow.todas ? '' : ' notodas');
   $('lvFoto').setAttribute('aria-pressed', String(lShow.foto)); $('lvTodas').setAttribute('aria-pressed', String(lShow.todas));
-  $('lBar1').hidden = lStage !== 1; $('lBar3').hidden = lStage !== 3; $('lNovos').hidden = lStage !== 1; $('lPartB').hidden = lStage !== 3;
-  if (lStage === 2) return renderSend();
   if (document.activeElement !== $('ledit') || lForce) { lForce = false; buildEditor(); } else refreshChips();
-  renderStrip(); renderLaudoSide(); renderNovos(); renderPartB(); renderHist(); renderLaudoInfo();
+  renderStrip(); renderLaudoSide(); renderNovos(); renderHist(); renderLaudoInfo();
 }
 function renderLaudoInfo() {
   const doc = curDoc(), cited = new Set(doc.flatMap(p => p.filter(r => r.f).map(r => r.f)));
@@ -1546,7 +1457,6 @@ function renderStrip() {
 }
 // Painel ao lado: as fotos da frase do cursor (só mostra; o vínculo é o marcador).
 function renderLaudoSide() {
-  if (lStage === 2) return;
   const doc = curDoc(), pos = lCaretPos, nums = numberPhotos(S.view.photos);
   const ids = pos && doc[pos.p] ? photosAt(doc[pos.p], pos.o).filter(f => S.view.photos.some(p => p.id === f)) : [];
   if (lShowIdx >= ids.length) lShowIdx = 0;
@@ -1576,7 +1486,6 @@ function renderLaudoSide() {
 // Ditados que chegaram do celular depois que o rascunho foi criado.
 function renderNovos() {
   const box = $('lNovos'); box.textContent = '';
-  if (lStage !== 1) return;
   const inc = new Set(S.hub.rascunho.incluidos || []);
   const novos = S.view.texts.filter(t => !inc.has(t.id) && String(t.texto || '').trim()).sort(byCapture);
   box.classList.toggle('none', !novos.length);
@@ -1584,7 +1493,7 @@ function renderNovos() {
   box.append(h('span', { class: 'hint' }, novos.length === 1 ? 'Ditado novo do celular:' : novos.length + ' ditados novos do celular:'));
   for (const t of novos) box.append(h('span', { class: 'chipn' },
     h('button', { class: 'chip', 'data-text': t.id, title: 'Inserir como parágrafo depois do cursor:\n' + t.texto, onmousedown: e => e.preventDefault(), onclick: () => insertDitado(t) }, t.texto.length > 70 ? t.texto.slice(0, 68) + '…' : t.texto),
-    h('button', { class: 'x', 'aria-label': 'Não usar este ditado', title: 'Não usar no rascunho', onmousedown: e => e.preventDefault(), onclick: () => applyDoc(clone(curDoc()), 'skip', lCaretPos, () => S.hub.rascunho.incluidos.push(t.id)) }, '×')));
+    h('button', { class: 'x', 'aria-label': 'Não usar este ditado', title: 'Não usar no texto', onmousedown: e => e.preventDefault(), onclick: () => applyDoc(clone(curDoc()), 'skip', lCaretPos, () => S.hub.rascunho.incluidos.push(t.id)) }, '×')));
 }
 function insertDitado(t) {
   commitNow();
@@ -1593,85 +1502,28 @@ function insertDitado(t) {
   applyDoc(doc, 'ditado', { p: at, o: runLen(runs) }, () => S.hub.rascunho.incluidos.push(t.id));
 }
 function remontar() {
-  if (!confirm('Remontar o rascunho a partir dos ditados?\n\nO rascunho atual (com o que você escreveu) é substituído. Dá para desfazer.')) return;
+  if (!confirm('Remontar o texto a partir dos ditados?\n\nO texto atual (com o que você escreveu) é substituído. Dá para desfazer.')) return;
   commitNow();
   const g = genRascunho(S.view);
   applyDoc(g.doc, 'rebuild', { p: 0, o: 0 }, () => { S.hub.rascunho.incluidos = g.incluidos; });
 }
 
 // ── Etapa 2: levar ao projeto e trazer a resposta ──
-function iaMessage() { return L_NOTA + '\n\nDITADO:\n' + docToCoded(S.hub.rascunho.doc, photoCodes(S.view.photos)).replace(/\n{3,}/g, '\n\n').trim(); }
-function renderSend() {
-  $('lMsg').textContent = iaMessage();
-  const ia = S.hub.ia || {};
-  $('lSendState').textContent = ia.coladaEm ? 'Resposta colada em ' + new Date(ia.coladaEm).toLocaleString('pt-BR') + '. Colar outra substitui a revisão.' : ia.enviadoEm ? 'Copiado para o projeto em ' + new Date(ia.enviadoEm).toLocaleString('pt-BR') + '.' : '';
-}
-async function copyToProject() {
-  const msg = iaMessage(), codes = photoCodes(S.view.photos);
-  try { await navigator.clipboard.writeText(msg); }
-  catch (e) { banner('copy', 'warn', 'O navegador não deixou copiar. Selecione o texto ao lado e copie com Ctrl+C.', [], 6000); return; }
-  S.hub.ia = Object.assign(S.hub.ia || {}, { enviadoEm: new Date().toISOString(), mapa: Object.fromEntries([...codes].map(([id, c]) => [c, id])), enviado: docToCoded(S.hub.rascunho.doc, codes) });
-  changed(); renderSend();
-  banner('copy', 'ok', 'Copiado. Cole no projeto “Laudos necropsia” e, quando a resposta estiver pronta, cole-a aqui.', [], 6000);
-}
-function useResponse() {
-  const raw = $('lResp').value; if (!raw.trim()) { $('lResp').focus(); return; }
-  const { a, b, sep } = splitResposta(raw);
-  if (!sep && !/EXPOSI[ÇC][ÃA]O|EXAME EXTERNO/i.test(a) && !confirm('A resposta não parece trazer o laudo (Parte A): pode ser uma pergunta da IA.\n\nResponda no projeto e cole a resposta final. Usar esta mesmo assim?')) return;
-  if (hasRev() && S.hub.ia.editadoEm && !confirm('Substituir a revisão atual pela nova resposta?\n\nO que você editou na revisão se perde.')) return;
-  const ia = S.hub.ia || {};
-  const inv = ia.mapa ? new Map(Object.entries(ia.mapa)) : new Map([...photoCodes(S.view.photos)].map(([id, c]) => [c, id]));
-  const r = codedToDoc(a, inv);
-  S.hub.ia = Object.assign(ia, { resposta: raw, coladaEm: new Date().toISOString(), parteA: r.doc, parteB: b, desconhecidos: [...new Set(r.unknown)], semSeparador: !sep, editadoEm: null });
-  $('lResp').value = ''; lHistReset(3);
-  changed(); setStage(3);
-}
-// Fotos que foram para a IA e não voltaram na Parte A (a conta é refeita a cada edição).
-function conferencia() {
-  const ia = S.hub.ia, sent = new Set(), inv = new Map(Object.entries(ia.mapa || {}));
-  for (const m of String(ia.enviado || '').matchAll(/⟦(F\d+)⟧/g)) if (inv.has(m[1])) sent.add(inv.get(m[1]));
-  const back = new Set(ia.parteA.flatMap(p => p.filter(r => r.f).map(r => r.f)));
-  return { sent: sent.size, missing: [...sent].filter(f => !back.has(f) && S.view.photos.some(p => p.id === f)), unknown: ia.desconhecidos || [] };
-}
-function renderPartB() {
-  if (lStage !== 3) return;
-  const ia = S.hub.ia, c = conferencia(), nums = numberPhotos(S.view.photos), box = $('lConf');
-  box.textContent = ''; box.className = 'lconf' + (c.missing.length || c.unknown.length || ia.semSeparador ? ' warn' : '');
-  box.append(h('b', null, 'Conferência dos marcadores'));
-  box.append(h('p', null, c.sent ? (c.sent - c.missing.length) + ' de ' + c.sent + ' fotos enviadas voltaram no texto.' : 'O rascunho enviado não tinha fotos.'));
-  if (c.missing.length) {
-    box.append(h('p', null, 'Não voltaram (ponha o cursor no trecho certo e clique):'));
-    const row = h('div', { class: 'row' });
-    for (const f of c.missing) { const p = S.view.photos.find(x => x.id === f); row.append(h('button', { class: 'btn sm', 'data-photo': f, onmousedown: e => e.preventDefault(), onclick: () => insertMarker(f) }, p && nums.has(f) ? 'foto ' + nums.get(f) : 'fora do anexo')); }
-    box.append(row);
-  }
-  if (c.unknown.length) box.append(h('p', null, 'A IA escreveu marcadores que não existem (' + c.unknown.join(', ') + '); foram ignorados.'));
-  if (ia.semSeparador) box.append(h('p', null, 'A resposta não tinha a linha “---”: tudo foi tratado como Parte A.'));
-  const pb = $('lPartBTxt'); pb.textContent = '';
-  if (!ia.parteB) pb.append(h('p', { class: 'hint' }, 'A resposta não trouxe Parte B.'));
-  for (const line of String(ia.parteB || '').split('\n')) {
-    const t = line.replace(/\*\*/g, '').replace(/^\s{0,3}#{1,6}\s+/, '');
-    pb.append(h('div', { class: 'pbl' + (/🔴/.test(t) ? ' crit' : /🟠/.test(t) ? ' warn' : /ℹ️|ℹ/.test(t) ? ' info' : /^📚/.test(t.trim()) ? ' ref' : '') }, t || ' '));
-  }
-  $('lSent').textContent = String(ia.enviado || '(o rascunho não foi copiado por aqui)').replace(/⟦(F\d+)⟧/g, (m, c2) => { const id = (ia.mapa || {})[c2]; return id && nums.has(id) ? '[foto ' + nums.get(id) + ']' : '[' + c2 + ']'; });
-}
-async function copyDoc(doc, what) {
+async function copyDoc(doc) {
   const { text, html } = exportDoc(doc, numberPhotos(S.view.photos), $('lRefs').checked);
   try { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([text], { type: 'text/plain' }), 'text/html': new Blob(['<meta charset="utf-8">' + html], { type: 'text/html' }) })]); }
   catch (e) { try { await navigator.clipboard.writeText(text); } catch (e2) { banner('copy', 'warn', 'O navegador não deixou copiar. Use "Baixar .txt".', [], 5000); return; } }
-  banner('copy', 'ok', what + ' copiad' + (what === 'Rascunho' ? 'o' : 'a') + ($('lRefs').checked ? ', com “(foto N)”' : ', sem as marcações das fotos') + '. Cole no laudo, no Word.', [], 3500);
+  banner('copy', 'ok', 'Texto copiado' + ($('lRefs').checked ? ', com “(foto N)”.' : ', sem as marcações das fotos.'), [], 3500);
 }
 function downloadDoc(doc, base) {
   const { text } = exportDoc(doc, numberPhotos(S.view.photos), $('lRefs').checked);
   const a = h('a', { href: URL.createObjectURL(new Blob([text + '\n'], { type: 'text/plain;charset=utf-8' })), download: base + '_' + S.name.replace(' ', '-') + '.txt' });
   document.body.append(a); a.click(); a.remove();
 }
-// Arquivos do laudo que entram no pacote do fechamento (com "(foto N)", para leitura sem o forenSIS).
+// Texto do laudo que entra no pacote do fechamento (com "(foto N)", para leitura sem o forenSIS).
 function laudoFiles() {
   const nums = numberPhotos(S.view.photos), out = [];
-  if (S.hub.rascunho) out.push(['laudo_rascunho.txt', exportDoc(S.hub.rascunho.doc, nums, true).text]);
-  if (S.hub.ia && S.hub.ia.resposta) out.push(['laudo_ia_resposta.txt', S.hub.ia.resposta]);
-  if (hasRev()) out.push(['laudo_revisado.txt', exportDoc(S.hub.ia.parteA, nums, true).text]);
+  if (S.hub.rascunho) out.push(['laudo_texto.txt', exportDoc(S.hub.rascunho.doc, nums, true).text]);
   return out;
 }
 
@@ -2469,26 +2321,17 @@ function bind() {
   });
   let selT = 0;
   document.addEventListener('selectionchange', () => { const s = getSelection(); if (s.rangeCount && led.contains(s.focusNode)) { clearTimeout(selT); selT = setTimeout(() => { const c = caretPos(); if (c) { lCaretPos = c; lH.caret = lH.caret || c; lShowIdx = 0; renderLaudoSide(); } }, 60); } });
-  for (const b of document.querySelectorAll('#lSteps button[data-st]')) b.addEventListener('click', () => setStage(Number(b.dataset.st)));
   $('lvFoto').addEventListener('click', () => setShow('foto', !lShow.foto));
   $('lvTodas').addEventListener('click', () => setShow('todas', !lShow.todas));
   for (const b of document.querySelectorAll('.lmin, .lvt')) b.addEventListener('mousedown', e => e.preventDefault()); // não tira o cursor do texto
   for (const b of document.querySelectorAll('.lmin')) b.addEventListener('click', () => setShow(b.dataset.min, false));
-  for (const [u, r] of [['lUndo', 'lRedoH'], ['lUndo3', 'lRedo3']]) { $(u).addEventListener('click', () => lStep('undo')); $(r).addEventListener('click', () => lStep('redo')); }
+  $('lUndo').addEventListener('click', () => lStep('undo')); $('lRedoH').addEventListener('click', () => lStep('redo'));
   $('lRedo').addEventListener('click', remontar);
-  $('lToSend').addEventListener('click', () => setStage(2));
-  $('lBack1').addEventListener('click', () => setStage(1));
-  $('lNewResp').addEventListener('click', () => { setStage(2); $('lResp').focus(); });
-  $('lCopyMsg').addEventListener('click', copyToProject);
-  $('lUseResp').addEventListener('click', useResponse);
-  $('lCopyA').addEventListener('click', () => { commitNow(); copyDoc(S.hub.ia.parteA, 'Parte A'); });
-  $('lTxt').addEventListener('click', () => { commitNow(); downloadDoc(S.hub.ia.parteA, 'laudo_revisado'); });
-  // uma escolha só, nas etapas 1 e 3: o texto copiado/baixado leva ou não "(foto N)"
-  for (const c of document.querySelectorAll('.lRefsCk')) {
-    c.checked = ls.get('forensis_hub_refs', '') === '1';
-    c.addEventListener('change', e => { ls.set('forensis_hub_refs', e.target.checked ? '1' : ''); for (const o of document.querySelectorAll('.lRefsCk')) o.checked = e.target.checked; });
-  }
-  $('lCopy1').addEventListener('click', () => { commitNow(); copyDoc(S.hub.rascunho.doc, 'Rascunho'); });
+  // o texto copiado/baixado leva ou não "(foto N)" (padrão: sem)
+  $('lRefs').checked = ls.get('forensis_hub_refs', '') === '1';
+  $('lRefs').addEventListener('change', e => ls.set('forensis_hub_refs', e.target.checked ? '1' : ''));
+  $('lCopy').addEventListener('click', () => { commitNow(); copyDoc(S.hub.rascunho.doc); });
+  $('lTxt').addEventListener('click', () => { commitNow(); downloadDoc(S.hub.rascunho.doc, 'laudo'); });
   $('lsSize').addEventListener('click', () => { lsize = lsize === 'half' ? 'third' : 'half'; ls.set('forensis_hub_lsize', lsize); $('lWork').classList.toggle('half', lsize === 'half'); renderLaudoSide(); });
   $('lsVer').addEventListener('click', () => { const p = S.view.photos.find(x => x.id === lsShown); if (p) { lsVer = lsVer ? 0 : p.editadas.length; renderLaudoSide(); } });
   $('lsOpen').addEventListener('click', () => { if (lsShown) select(lsShown); });
