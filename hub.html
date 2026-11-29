@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-10U5EHxEYZZE9WH5VF0CiqitIfi7zH7sQGvgBufAbgM=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-qLtXo+hgyhMAMRSXkiuGvGHv8dODDkO+n5Gp57L7Fik=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>forenSIS · Hub</title>
@@ -346,7 +346,8 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
           <button class="btn sm ghost" id="lRedoH" disabled title="Refazer (Ctrl+Y ou Ctrl+Shift+Z)">↷ Refazer</button>
           <button class="btn sm ghost" id="lRedo" title="Monta de novo o rascunho com todos os ditados">Remontar dos ditados</button>
           <span class="grow"></span>
-          <span class="hint">O ditado do celular não muda; o rascunho é seu.</span>
+          <label class="ck2" title="Marca para o texto copiado levar “(foto N)” onde há foto vinculada; desmarcado, vai só o texto"><input type="checkbox" class="lRefsCk" id="lRefs1"> Copiar com “(foto N)”</label>
+          <button class="btn ghost" id="lCopy1" title="Para usar o rascunho direto, sem passar pela IA">Copiar rascunho para o Word</button>
           <button class="btn primary" id="lToSend">Enviar à IA →</button>
         </div>
         <div class="lbar" id="lBar3" hidden>
@@ -354,7 +355,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
           <button class="btn sm ghost" id="lRedo3" disabled title="Refazer (Ctrl+Y ou Ctrl+Shift+Z)">↷ Refazer</button>
           <button class="btn sm ghost" id="lNewResp">Colar nova resposta</button>
           <span class="grow"></span>
-          <label class="ck2"><input type="checkbox" id="lRefs"> com “(foto N)”</label>
+          <label class="ck2" title="Marca para o texto copiado levar “(foto N)” onde há foto vinculada; desmarcado, vai só o texto"><input type="checkbox" class="lRefsCk" id="lRefs"> Copiar com “(foto N)”</label>
           <button class="btn ghost" id="lTxt">Baixar .txt</button>
           <button class="btn primary" id="lCopyA">Copiar Parte A para o Word</button>
         </div>
@@ -511,7 +512,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 <script>
 'use strict';
 /*PURE-START*/
-const HUB_VERSION = '0.8.4';
+const HUB_VERSION = '0.8.5';
 // Mesmas seções do app do celular (o teste confere que continuam iguais).
 const SECTIONS = [
   { id: 'ext', name: 'Exame externo' },
@@ -1658,7 +1659,7 @@ async function copyDoc(doc, what) {
   const { text, html } = exportDoc(doc, numberPhotos(S.view.photos), $('lRefs').checked);
   try { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([text], { type: 'text/plain' }), 'text/html': new Blob(['<meta charset="utf-8">' + html], { type: 'text/html' }) })]); }
   catch (e) { try { await navigator.clipboard.writeText(text); } catch (e2) { banner('copy', 'warn', 'O navegador não deixou copiar. Use "Baixar .txt".', [], 5000); return; } }
-  banner('copy', 'ok', what + ' copiada. Cole no laudo, no Word.', [], 3000);
+  banner('copy', 'ok', what + ' copiad' + (what === 'Rascunho' ? 'o' : 'a') + ($('lRefs').checked ? ', com “(foto N)”' : ', sem as marcações das fotos') + '. Cole no laudo, no Word.', [], 3500);
 }
 function downloadDoc(doc, base) {
   const { text } = exportDoc(doc, numberPhotos(S.view.photos), $('lRefs').checked);
@@ -2482,8 +2483,12 @@ function bind() {
   $('lUseResp').addEventListener('click', useResponse);
   $('lCopyA').addEventListener('click', () => { commitNow(); copyDoc(S.hub.ia.parteA, 'Parte A'); });
   $('lTxt').addEventListener('click', () => { commitNow(); downloadDoc(S.hub.ia.parteA, 'laudo_revisado'); });
-  $('lRefs').checked = ls.get('forensis_hub_refs', '') === '1';
-  $('lRefs').addEventListener('change', e => ls.set('forensis_hub_refs', e.target.checked ? '1' : ''));
+  // uma escolha só, nas etapas 1 e 3: o texto copiado/baixado leva ou não "(foto N)"
+  for (const c of document.querySelectorAll('.lRefsCk')) {
+    c.checked = ls.get('forensis_hub_refs', '') === '1';
+    c.addEventListener('change', e => { ls.set('forensis_hub_refs', e.target.checked ? '1' : ''); for (const o of document.querySelectorAll('.lRefsCk')) o.checked = e.target.checked; });
+  }
+  $('lCopy1').addEventListener('click', () => { commitNow(); copyDoc(S.hub.rascunho.doc, 'Rascunho'); });
   $('lsSize').addEventListener('click', () => { lsize = lsize === 'half' ? 'third' : 'half'; ls.set('forensis_hub_lsize', lsize); $('lWork').classList.toggle('half', lsize === 'half'); renderLaudoSide(); });
   $('lsVer').addEventListener('click', () => { const p = S.view.photos.find(x => x.id === lsShown); if (p) { lsVer = lsVer ? 0 : p.editadas.length; renderLaudoSide(); } });
   $('lsOpen').addEventListener('click', () => { if (lsShown) select(lsShown); });
