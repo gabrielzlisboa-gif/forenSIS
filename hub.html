@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-rwUYXZNnIO3gQngoFb8oLj3Xb9NT7oqAzpNHsAsc6UA=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-1qjgElMLRfeVyzddEsnZK82xQle5j0ho9YZu/uLGFvo=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>forenSIS · Hub</title>
@@ -46,7 +46,7 @@ label.f { display:flex; flex-direction:column; gap:4px; font-size:12px; color:va
 .stats { font-size:12px; color:var(--text-sec); }
 .stats b { color:var(--accent); font-weight:500; }
 .grow { flex:1; }
-.save { font-size:12px; color:var(--text-muted); white-space:nowrap; }
+.save { font-size:12px; color:var(--text-muted); white-space:nowrap; display:inline-block; width:21ch; text-align:right; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; } /* largura fixa: "salvando…" e "salvo às …" não empurram os botões */
 .save.err { color:var(--red); } .save.busy { color:var(--amber); }
 .acct { font-size:12px; color:var(--text-sec); display:flex; align-items:center; gap:6px; }
 .dot { width:8px; height:8px; border-radius:4px; background:var(--text-muted); display:inline-block; }
@@ -142,9 +142,9 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 .chipn { display:inline-flex; align-items:center; }
 .chipn .chip { border-color:var(--amber-border); color:var(--amber); border-radius:15px 0 0 15px; }
 .chipn .x { height:30px; width:28px; border:1px solid var(--amber-border); border-left:none; border-radius:0 15px 15px 0; background:transparent; color:var(--amber); }
-.lwork { display:grid; gap:14px; align-items:start; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); grid-template-areas:"main side" "strip strip"; }
+.lwork { display:grid; gap:14px; align-items:start; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); grid-template-areas:"main side"; }
 .lwork.half { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); }
-.lwork.rev { grid-template-columns:minmax(240px, 300px) minmax(0, 2fr) minmax(0, 1fr); grid-template-areas:"partb main side" "strip strip strip"; }
+.lwork.rev { grid-template-columns:minmax(240px, 300px) minmax(0, 2fr) minmax(0, 1fr); grid-template-areas:"partb main side"; }
 .lwork.rev.half { grid-template-columns:minmax(240px, 300px) minmax(0, 1fr) minmax(0, 1fr); }
 .lmain { grid-area:main; min-width:0; }
 .ledit { border:1px solid var(--border-strong); border-radius:10px; background:var(--surface); padding:16px 20px; font:14px/1.8 var(--sans); min-height:360px; outline:none; white-space:pre-wrap; overflow-wrap:anywhere; }
@@ -153,7 +153,8 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 .ledit .mk { display:inline-flex; align-items:center; gap:3px; vertical-align:-3px; padding:1px 5px 1px 1px; margin:0 1px; border-radius:6px; border:1px solid var(--accent-border); background:var(--accent-dim); color:var(--accent); font:600 11.5px/16px var(--sans); cursor:default; -webkit-user-select:all; user-select:all; }
 .ledit .mk .th { width:16px; height:16px; border-radius:4px; background:#000 center/cover no-repeat; }
 .ledit .mk.out { border-color:var(--amber-border); background:var(--amber-dim); color:var(--amber); }
-.lside { grid-area:side; position:sticky; top:0; height:max(320px, min(calc(100vh - 340px), 640px)); border:1px solid var(--border-strong); border-radius:10px; background:var(--surface); display:flex; flex-direction:column; overflow:hidden; }
+.lcol { grid-area:side; position:sticky; top:0; height:var(--lcolH, calc(100vh - 240px)); min-height:420px; display:flex; flex-direction:column; gap:10px; min-width:0; } /* coluna fixa ao lado do texto: foto em cima, fotos do exame embaixo */
+.lside { flex:0 0 52%; min-height:0; border:1px solid var(--border-strong); border-radius:10px; background:var(--surface); display:flex; flex-direction:column; overflow:hidden; }
 .lside .lsh { display:flex; align-items:center; gap:6px; padding:8px 10px; border-bottom:1px solid var(--border); font-size:13px; }
 .lside .lsh b { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .lside .lsimg { flex:1; min-height:0; background:#000; display:flex; align-items:center; justify-content:center; position:relative; }
@@ -165,10 +166,10 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 .lsth .n { position:absolute; left:2px; top:2px; font-size:10px; font-weight:600; padding:0 4px; border-radius:3px; background:rgba(7,8,11,.8); color:#fff; }
 .lsempty { flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:20px; text-align:center; color:var(--text-sec); font-size:13px; }
 .lside .lsf { padding:8px 10px; font-size:12px; color:var(--text-sec); border-top:1px solid var(--border); min-height:34px; }
-.lstripbox { grid-area:strip; position:sticky; bottom:0; z-index:3; border:1px solid var(--border-strong); border-radius:10px; background:var(--surface); padding:8px 10px 6px; min-width:0; box-shadow:0 -10px 24px rgba(15,17,23,.85); } /* tira sempre à vista: dá para arrastar uma foto para qualquer parte do texto */
+.lstripbox { flex:1; min-height:0; display:flex; flex-direction:column; border:1px solid var(--border-strong); border-radius:10px; background:var(--surface); padding:8px 10px 6px; min-width:0; }
 .lstriph { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; font-size:12px; margin-bottom:6px; }
-.lstrip { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; }
-.lstrip .st { flex:none; width:96px; padding:0; border-radius:8px; overflow:hidden; border:1px dashed var(--amber-border); background:var(--surface2); text-align:left; }
+.lstrip { flex:1; min-height:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(88px, 1fr)); gap:8px; align-content:start; overflow-y:auto; padding:2px 2px 6px; }
+.lstrip .st { min-width:0; padding:0; border-radius:8px; overflow:hidden; border:1px dashed var(--amber-border); background:var(--surface2); text-align:left; }
 .lstrip .st.cited { border:1px solid var(--border-strong); }
 .lstrip .st.on { border:2px solid var(--accent); }
 .lstrip .st:hover { border-color:var(--accent-border); }
@@ -354,6 +355,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
           <div class="lmain">
             <div class="ledit" id="ledit" contenteditable="true" spellcheck="true" lang="pt-BR" role="textbox" aria-multiline="true" aria-label="Texto do laudo"></div>
           </div>
+          <div class="lcol" id="lcol">
           <div class="lside" id="lside">
             <div class="lsh"><b id="lsTitle"></b>
               <button class="btn sm ghost" id="lsVer" hidden></button>
@@ -369,8 +371,9 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
             <div class="lsf" id="lsFoot"></div>
           </div>
           <div class="lstripbox">
-            <div class="lstriph"><b>Fotos do exame</b><span class="hint">na ordem em que foram tiradas · clique põe o marcador no cursor · arraste para o texto · apague o marcador para desvincular</span><span class="grow"></span><span class="hint" id="lStripInfo"></span></div>
+            <div class="lstriph"><b>Fotos do exame</b><span class="hint" title="Na ordem em que foram tiradas. Clique põe o marcador no cursor; arraste para o texto; apague o marcador para desvincular.">clique ou arraste para o texto</span><span class="grow"></span><span class="hint" id="lStripInfo"></span></div>
             <div class="lstrip" id="lStrip"></div>
+          </div>
           </div>
         </div>
         <div class="lsend" id="lSend" hidden>
@@ -490,7 +493,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 <script>
 'use strict';
 /*PURE-START*/
-const HUB_VERSION = '0.8.1';
+const HUB_VERSION = '0.8.2';
 // Mesmas seções do app do celular (o teste confere que continuam iguais).
 const SECTIONS = [
   { id: 'ext', name: 'Exame externo' },
@@ -1065,6 +1068,10 @@ async function flushSave() {
   await saving; saving = null;
 }
 document.addEventListener('securitypolicyviolation', e => banner('csp', 'warn', 'O navegador bloqueou ' + (e.blockedURI || 'um recurso') + ' (' + e.effectiveDirective + '). Se algo deixou de funcionar, mande esta mensagem.', [], 15000));
+(function fitLaudoCol() {
+  const fit = () => { const col = $('lcol'), pane = col && col.closest('.pane'); if (pane && pane.clientHeight) col.style.setProperty('--lcolH', Math.max(420, pane.clientHeight - 16) + 'px'); };
+  window.addEventListener('resize', fit); new ResizeObserver(fit).observe($('pLaudo')); setTimeout(fit, 0);
+})();
 window.addEventListener('beforeunload', e => { if (typeof lTimer !== 'undefined' && lTimer) commitNow(); if (dirty || saving) { e.preventDefault(); e.returnValue = ''; } });
 const tOv = id => (S.hub.textos[id] = S.hub.textos[id] || {});
 const pOv = id => (S.hub.fotos[id] = S.hub.fotos[id] || {});
