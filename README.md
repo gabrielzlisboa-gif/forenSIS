@@ -2,7 +2,7 @@
 
 App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do celular de serviço para o Google Drive com conferência de integridade (SHA-256), e um hub no computador para revisar, escrever o laudo e fechar o caso.
 
-**Estado:** app do celular v0.5.0 · hub v0.9.0. Fases 0 a 4 feitas; fase 5 em andamento (piloto com casos reais, em paralelo ao fluxo atual).
+**Estado:** app do celular v0.5.1 · hub v0.9.1. Fases 0 a 4 feitas; fase 5 em andamento (piloto com casos reais, em paralelo ao fluxo atual).
 
 ## Casos reais e casos de teste
 
@@ -23,6 +23,8 @@ App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do 
 - **Conta Google:** verificação em duas etapas.
 - **Caso fechado:** `.7z` com AES-256 e nomes cifrados; senha de no mínimo 8 caracteres, nunca gravada.
 - **Política de segurança de conteúdo (CSP)** nas duas páginas: só roda o script do próprio app (conferido pelo hash), o login do Google e arquivos do site (o hub também carrega o seletor de pastas do Google, `apis.google.com`, só quando aberto); a página só conversa com o Drive, o login do Google e o Groq (o hub, sem o Groq). Bloqueia script injetado e envio de dados para qualquer outro endereço. **Depois de editar o `<script>` de `index.html` ou `hub.html`, rode `python3 tools/csp.py`**: sem isso a página não abre (os testes acusam).
+- **Não abre dentro de outra página** (proteção contra clickjacking; o GitHub Pages não manda `X-Frame-Options`).
+- **Pasta oficial:** o arquivo `forensis_config.json` só é aceito com ano de 4 dígitos e id de pasta só com letras, números, `-` e `_`; a pasta escolhida tem de se chamar como um ano. A chave do seletor (Picker) fica só no navegador e é restrita ao endereço do app.
 - **Sem dependências de terceiros em tempo de execução** além do login do Google: fontes (Inter e JetBrains Mono, licença OFL) e 7-Zip servidos pelo próprio site.
 - **Ditado:** o áudio vai ao Groq; não contém dados pessoais.
 - Decisões do beta (uso pessoal): endereço `github.io` compartilhado com o `transcricao-forense` e repositório público mantidos; sem PIN próprio no celular (vale o bloqueio do Android).

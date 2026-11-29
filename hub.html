@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-rX8hHozUxI2coC19H7I43xh7cXIBsyYgk8+2TjoqM98=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-fkrvCGw0iTBsPpk5ELqjfFZNDi0bybYjRerPbSkQmFc=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>forenSIS · Hub</title>
@@ -240,7 +240,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 <body>
 <div class="shell">
   <header class="top">
-    <span class="brand">foren<span>SIS</span><span class="beta" id="hubVer">HUB · BETA</span></span>
+    <span class="brand">foren<span>SIS</span><span class="beta" id="hubVer">HUB · PILOTO</span></span>
     <select id="caseSel" aria-label="Caso" hidden></select>
     <span class="stats" id="stats"></span>
     <span class="grow"></span>
@@ -304,13 +304,13 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
         </div>
       </section>
       <section class="pane" id="pLaudo" hidden>
-        <div class="lbar" id="lBar1">
+        <div class="lbar">
           <button class="btn sm ghost" id="lUndo" disabled title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
           <button class="btn sm ghost" id="lRedoH" disabled title="Refazer (Ctrl+Y ou Ctrl+Shift+Z)">↷ Refazer</button>
           <button class="btn sm ghost" id="lRedo" title="Monta de novo o texto com todos os ditados">Remontar dos ditados</button>
           <span class="hint" id="laudoInfo"></span>
           <span class="grow"></span>
-          <span class="lviews" id="lViews" role="group" aria-label="O que mostrar ao lado do texto"><span class="hint">Mostrar:</span>
+          <span class="lviews" role="group" aria-label="O que mostrar ao lado do texto"><span class="hint">Mostrar:</span>
             <button class="lvt" id="lvFoto" title="Mostrar ou minimizar o bloco “Fotos desta frase”">Fotos desta frase</button>
             <button class="lvt" id="lvTodas" title="Mostrar ou minimizar o bloco “Fotos do exame”">Fotos do exame</button>
           </span>
@@ -403,7 +403,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
     <div class="mhead"><b>Fechar e trancar o caso <span id="fcCase"></span></b><span class="grow"></span></div>
     <div class="mbody">
       <ol class="steps">
-        <li><b>Conferência</b><p id="fcSummary"></p><p>Atenção: arquivo posto à mão nas pastas do caso (pelo app do Drive ou pelo computador) não é visto pelo forenSIS no beta e não entra no pacote.</p><div id="fcProbs"></div>
+        <li><b>Conferência</b><p id="fcSummary"></p><p>Atenção: arquivo posto à mão nas pastas do caso (pelo app do Drive ou pelo computador) não é visto pelo forenSIS e não entra no pacote.</p><div id="fcProbs"></div>
           <label class="ck2"><input type="checkbox" id="fcSync"> Conferi no celular: a fila está zerada e tudo deste caso foi enviado.</label></li>
         <li><b>Laudo final</b><p>O laudo completo vai só para dentro do pacote com senha. O sanitizado fica solto na pasta.</p>
           <div class="dropz" id="fcDrop">Arraste o laudo final (.docx) aqui ou clique para escolher<input type="file" id="fcFile" accept=".docx,.doc" hidden></div>
@@ -441,8 +441,9 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 
 <script>
 'use strict';
+if (window.top !== window.self) { document.documentElement.textContent = 'O forenSIS não abre dentro de outra página.'; throw new Error('forenSIS dentro de outra página'); } // contra clickjacking (o GitHub Pages não manda X-Frame-Options)
 /*PURE-START*/
-const HUB_VERSION = '0.9.0';
+const HUB_VERSION = '0.9.1';
 // Mesmas seções do app do celular (o teste confere que continuam iguais).
 const SECTIONS = [
   { id: 'ext', name: 'Exame externo' },
@@ -734,7 +735,7 @@ async function loadConfig() {
   const root = await child(BETA_ROOT, 'root', FOLDER), f = root && await child('forensis_config.json', root.id);
   cfgId = f ? f.id : null;
   try { CFG = f ? JSON.parse(await (await media(f.id)).text()) : { oficial: {} }; } catch (e) { CFG = { oficial: {} }; }
-  CFG.oficial = CFG.oficial || {};
+  CFG.oficial = Object.fromEntries(Object.entries(CFG.oficial || {}).filter(([y, o]) => /^\d{4}$/.test(y) && o && /^[\w-]+$/.test(o.id)));
   return CFG;
 }
 async function saveConfig() {
@@ -2099,7 +2100,7 @@ async function driveSha(id) {
   return null;
 }
 // Manda para a lixeira o que está solto na pasta do caso e já está no pacote (conferido pelo hash).
-// Arquivo que o forenSIS não criou (posto à mão no Drive) é invisível para ele no beta: a pasta que o contém fica.
+// Arquivo que o forenSIS não criou (posto à mão no Drive) é invisível para ele (drive.file): a pasta que o contém fica.
 async function cleanupLoose(caseId, packed) {
   const res = { trashed: [], kept: [], foreign: [] };
   const isForeign = e => /not granted|has not granted|insufficient|appNotAuthorized/i.test(e.message || '');
@@ -2247,6 +2248,7 @@ async function closeCase() {
     const left = (await list(q(S.caseId) + ' in parents', 'id,name')).map(f => f.name).sort();
     fcLog('Na pasta ficaram: ' + left.join(', ') + '.', left.length === 2 ? 'ok' : 'bad');
     fcLog('Caso fechado e trancado. SHA-256 do pacote: ' + zsha, 'ok');
+    $('fcPw1').value = $('fcPw2').value = ''; // a senha não fica na página depois do fechamento
     $('fcGo').hidden = true; $('fcCancel').textContent = 'Concluir'; $('fcCancel').disabled = false;
     $('fcCancel').onclick = () => { $('fcCancel').onclick = null; $('closeBox').hidden = true; loadCases(); };
     blobs.clear();

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-+ChwsusTpO0H6R7jW7x0n37dUkPpLe448QQTe73yPvo=' blob: https://accounts.google.com/gsi/; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://api.groq.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-45mT13leNFIHTE/6SoR1HmoanOayC3+bqTW4GJ+5KhY=' blob: https://accounts.google.com/gsi/; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://api.groq.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>forenSIS</title>
 <meta name="theme-color" content="#0f1117">
@@ -201,7 +201,7 @@ body.vw-open .banners { position:fixed; left:0; right:0; z-index:16; max-width:6
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand">foren<span>SIS</span><span class="beta">BETA</span></div>
+    <div class="brand">foren<span>SIS</span><span class="beta">PILOTO</span></div>
     <button class="acct" id="acct" style="background:none;border:none"><span class="dot" id="acctDot"></span><span id="acctTxt">desconectado</span></button>
   </header>
   <div class="banners" id="banners" aria-live="polite"></div>
@@ -285,7 +285,7 @@ body.vw-open .banners { position:fixed; left:0; right:0; z-index:16; max-width:6
     <div class="cap-bottom">
       <div class="expo" id="expoRow" hidden><span>Exposição</span><input type="range" id="expo" aria-label="Compensação de exposição"><span class="mono" id="expoVal" style="min-width:34px;text-align:right">0</span></div>
       <div class="strip" id="strip"></div>
-      <div class="count" id="capHint">Toque na imagem para focar · toque numa miniatura para ampliar</div>
+      <div class="count">Toque na imagem para focar · toque numa miniatura para ampliar</div>
       <div class="controls">
         <button class="side" id="btnCapSec"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Seção</button>
         <button class="shutter" id="shutter" aria-label="Tirar foto"><span></span></button>
@@ -382,8 +382,9 @@ body.vw-open .banners { position:fixed; left:0; right:0; z-index:16; max-width:6
 
 <script>
 'use strict';
+if (window.top !== window.self) { document.documentElement.textContent = 'O forenSIS não abre dentro de outra página.'; throw new Error('forenSIS dentro de outra página'); } // contra clickjacking (o GitHub Pages não manda X-Frame-Options)
 /*PURE-START*/
-const VERSION = '0.5.0';
+const VERSION = '0.5.1';
 const BETA_ROOT = 'DPT_BETA';
 const SECTIONS = [
   { id: 'ext', name: 'Exame externo' },
@@ -765,6 +766,7 @@ async function officialYear(year) {
     const id = root && await findChild('forensis_config.json', root, null);
     try { appCfg = id ? JSON.parse(await (await api('GET', API + '/files/' + encodeURIComponent(id) + '?alt=media', null, null, true)).text()) : null; } catch (e) { if (e instanceof NeedLogin || e instanceof Offline) throw e; appCfg = null; }
   }
+  if (has() && !/^[\w-]+$/.test(appCfg.oficial[year].id)) appCfg.oficial[year] = null; // id estranho no arquivo: não usa
   if (!has()) throw new NoOfficial('Casos reais de ' + year + ' esperam a pasta oficial: no hub do computador, em “Pasta oficial”, escolha DPT › Morto › ' + year + '. As fotos continuam guardadas no celular.');
   return appCfg.oficial[year].id;
 }
@@ -2068,7 +2070,7 @@ function bind() {
 }
 
 (async function init() {
-  $('verTxt').textContent = 'forenSIS beta · v' + VERSION;
+  $('verTxt').textContent = 'forenSIS · v' + VERSION;
   bind();
   try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
   initPwa();
@@ -2082,7 +2084,6 @@ function bind() {
   if (!groqKey()) importDictation(true);
   if (!/\.apps\.googleusercontent\.com$/.test(clientId())) openSheet();
   show('vCaso');
-  try { localStorage.removeItem('forensis_field'); } catch (e) {} // medições do teste de campo (fase 2.1), encerrado
   runTranscribe();
 })();
 </script>
