@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-yikv/X/IRbPFgRxYC9+T09X4m9ODv6LLz9pR8cU2M5w=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-rwUYXZNnIO3gQngoFb8oLj3Xb9NT7oqAzpNHsAsc6UA=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>forenSIS · Hub</title>
@@ -490,7 +490,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 <script>
 'use strict';
 /*PURE-START*/
-const HUB_VERSION = '0.8.0';
+const HUB_VERSION = '0.8.1';
 // Mesmas seções do app do celular (o teste confere que continuam iguais).
 const SECTIONS = [
   { id: 'ext', name: 'Exame externo' },
@@ -830,11 +830,12 @@ async function pickOfficial() {
       try {
         const meta = await api('GET', API + '/files/' + encodeURIComponent(doc.id) + '?fields=id,name,mimeType,capabilities(canAddChildren)');
         if (meta.mimeType !== FOLDER) throw new Error('escolha uma pasta, não um arquivo');
-        if (!/^\d{4}$/.test(meta.name)) throw new Error('a pasta escolhida (“' + meta.name + '”) não é a de um ano. Escolha a pasta do ano, dentro de DPT › Morto');
+        const ano = meta.name.trim(); // a pasta real pode ter espaço sobrando no nome ("2026 ")
+        if (!/^\d{4}$/.test(ano)) throw new Error('a pasta escolhida (“' + meta.name + '”) não é a de um ano. Escolha a pasta do ano, dentro de DPT › Morto');
         if (meta.capabilities && meta.capabilities.canAddChildren === false) throw new Error('o app não pode criar casos nessa pasta');
-        CFG.oficial[meta.name] = { id: meta.id, nome: meta.name, caminho: 'DPT › Morto › ' + meta.name, escolhidaEm: new Date().toISOString() };
+        CFG.oficial[ano] = { id: meta.id, nome: meta.name, caminho: 'DPT › Morto › ' + ano, escolhidaEm: new Date().toISOString() };
         await saveConfig(); renderOfc();
-        $('ofMsg').textContent = 'Pasta do ano ' + meta.name + ' escolhida. Casos reais de ' + meta.name + ' vão para ela.';
+        $('ofMsg').textContent = 'Pasta do ano ' + ano + ' escolhida. Casos reais de ' + ano + ' vão para ela.';
         loadCases();
       } catch (e) { if (e instanceof NeedLogin) needLogin(); $('ofMsg').textContent = 'Não foi possível usar essa pasta: ' + e.message + '.'; }
     }).build();
