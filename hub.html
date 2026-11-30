@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-fkrvCGw0iTBsPpk5ELqjfFZNDi0bybYjRerPbSkQmFc=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-WmJryaYmsLIlwTW04a/joDLRuhs5/z3kz3QnQEwi5C4=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>forenSIS · Hub</title>
@@ -296,7 +296,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
             </div>
             <div class="meta">
               <label class="f">Seção<select id="phSecSel"></select></label>
-              <label class="ck2"><input type="checkbox" id="phAnexo"> Vai para o anexo do laudo</label>
+              <label class="ck2" title="Fotos citadas no texto do laudo vão sempre para o anexo, numeradas na ordem em que aparecem. Sem citação, a foto só vai se marcada aqui."><input type="checkbox" id="phAnexo"> <span id="phAnexoTxt">Incluir no anexo sem citar no texto</span></label>
               <label class="f">Legenda do anexo<input type="text" id="phCaption" placeholder="Ex.: Orifício de entrada no tórax anterior esquerdo"></label>
               <dl id="phMeta"></dl>
             </div>
@@ -365,8 +365,8 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
     </div>
     <p class="hint" style="padding:0 16px">Cada página vira uma imagem do tamanho da área útil (300 dpi), com espaço para a legenda de cada foto. No Word: <b>Copiar</b> e Ctrl+V, ou Inserir › Imagens com o arquivo baixado. Para mudar uma legenda, edite na aba Fotos e gere de novo.</p>
     <div class="axsel">
-      <div class="axselh"><b id="axCount"></b><span class="hint">Clique na foto para incluir ou tirar do anexo. A numeração e o "(foto N)" do laudo seguem só as escolhidas.</span><span class="grow"></span>
-        <button class="btn sm ghost" id="axAll">Todas</button><button class="btn sm ghost" id="axNone">Nenhuma</button></div>
+      <div class="axselh"><b id="axCount"></b><span class="hint">As fotos citadas no texto (✎) já estão no anexo, numeradas na ordem em que aparecem. Clique numa foto sem citação para incluí-la (✓); ela vai para o fim.</span><span class="grow"></span>
+        <button class="btn sm ghost" id="axAll">Incluir todas</button><button class="btn sm ghost" id="axNone">Só as citadas</button></div>
       <div class="axgrid" id="axGrid"></div>
     </div>
     <div class="axpages" id="axPages"></div>
@@ -443,7 +443,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 'use strict';
 if (window.top !== window.self) { document.documentElement.textContent = 'O forenSIS não abre dentro de outra página.'; throw new Error('forenSIS dentro de outra página'); } // contra clickjacking (o GitHub Pages não manda X-Frame-Options)
 /*PURE-START*/
-const HUB_VERSION = '0.9.1';
+const HUB_VERSION = '0.10.0';
 // Mesmas seções do app do celular (o teste confere que continuam iguais).
 const SECTIONS = [
   { id: 'ext', name: 'Exame externo' },
@@ -461,7 +461,7 @@ function mergeView(manifest, hub) {
   const regs = (manifest && manifest.registros) || [];
   const photos = regs.filter(r => r.tipo === 'foto').map(r => {
     const o = (hub.fotos || {})[r.id] || {};
-    return Object.assign({}, r, { secao: o.secao || r.secao, legenda: o.legenda || '', editadas: o.editadas || [], anexo: o.anexo !== false, name: String(r.arquivo || '').split('/').pop() });
+    return Object.assign({}, r, { secao: o.secao || r.secao, legenda: o.legenda || '', editadas: o.editadas || [], extra: o.anexo === true, name: String(r.arquivo || '').split('/').pop() });
   });
   const pids = new Set(photos.map(p => p.id));
   const texts = regs.filter(r => r.tipo === 'texto').map(r => {
@@ -478,8 +478,15 @@ function mergeView(manifest, hub) {
 }
 // Ordem das fotos: seções, depois ordem de captura.
 function orderPhotos(photos) { return photos.slice().sort((a, b) => secIdx(a.secao) - secIdx(b.secao) || String(a.capturadaEm).localeCompare(String(b.capturadaEm))); }
-// Numeração do anexo: só as fotos escolhidas para o laudo. O "(foto N)" do texto segue a mesma numeração.
-function numberPhotos(photos) { return new Map(orderPhotos(photos).filter(p => p.anexo !== false).map((p, i) => [p.id, i + 1])); }
+// Numeração própria do laudo: Foto 1, 2, 3… na ordem em que as fotos aparecem no texto (primeira citação); depois as
+// incluídas à mão no anexo sem citação (extra), na ordem das seções e da captura. As demais ficam fora do anexo.
+// O "(foto N)" do texto, os marcadores e as legendas do anexo usam esta numeração.
+function numberPhotos(photos, doc) {
+  const ids = new Set(photos.map(p => p.id)), order = [];
+  for (const par of doc || []) for (const r of par) if (r.f && ids.has(r.f) && !order.includes(r.f)) order.push(r.f);
+  for (const p of orderPhotos(photos)) if (p.extra && !order.includes(p.id)) order.push(p.id);
+  return new Map(order.map((id, i) => [id, i + 1]));
+}
 const photoLabel = (p, nums) => nums.has(p.id) ? 'Foto ' + nums.get(p.id) : 'Fora do anexo';
 function sentence(s) {
   s = String(s || '').trim().replace(/\s+/g, ' ');
@@ -1029,7 +1036,7 @@ function linkText(textId, photoId, fromId) {
   setDescFotos(t, ids);
   if (p && !t.fotoIds.length) tOv(textId).secao = p.secao;
   changed();
-  const nums = numberPhotos(S.view.photos);
+  const nums = laudoNums();
   banner('link', 'ok', p ? 'Texto vinculado à ' + (nums.has(p.id) ? 'foto ' + nums.get(p.id) : 'foto ' + p.name + ' (fora do anexo)') + '.' : 'Texto desvinculado; ficou como texto sem foto.',
     [{ label: 'Desfazer', fn: () => { S.hub.textos = JSON.parse(before); changed(); } }], 8000);
 }
@@ -1077,7 +1084,18 @@ function pumpThumbs() {
 
 // ── Desenho da tela ─────────────────────────────────────────────────────────
 function numberedPhotos() { return orderPhotos(S.view.photos); }
-function setAnexo(ids, on) { for (const id of ids) { const o = pOv(id); if (on) delete o.anexo; else o.anexo = false; } clearAnexo(); changed(); }
+// Texto do laudo; antes de a aba Laudo criá-lo, a numeração usa o texto que seria montado dos ditados (sem gravar).
+let virtDoc = { view: null, doc: [] };
+function laudoDoc() {
+  if (!S.hub || !S.view) return [];
+  if (S.hub.rascunho) return S.hub.rascunho.doc;
+  if (virtDoc.view !== S.view) virtDoc = { view: S.view, doc: genRascunho(S.view).doc };
+  return virtDoc.doc;
+}
+const laudoNums = () => numberPhotos(S.view.photos, laudoDoc());
+const citedIds = () => new Set(laudoDoc().flatMap(par => par.filter(r => r.f).map(r => r.f)));
+// Incluir à mão no anexo (foto sem citação). Foto citada no texto está sempre no anexo: sai apagando o marcador.
+function setAnexo(ids, on) { for (const id of ids) { const o = pOv(id); if (on) o.anexo = true; else delete o.anexo; } clearAnexo(); changed(); }
 function hashState(p) {
   const f = p.driveId && S.files.get(p.driveId);
   if (!f) return { ok: false, txt: 'arquivo não encontrado no Drive' };
@@ -1087,7 +1105,7 @@ function hashState(p) {
 let tab = 'pFoto';
 function render() { renderSidebar(); renderPhoto(); renderLaudo(); if (!$('anexoBox').hidden) renderAxSel(); }
 function renderSidebar() {
-  const v = S.view, nums = numberPhotos(v.photos);
+  const v = S.view, nums = laudoNums();
   const linked = new Set(v.texts.flatMap(t => t.fotoIds));
   const loose = v.texts.filter(t => !t.fotoIds.length);
   const noDesc = v.photos.filter(p => !linked.has(p.id)), edited = v.photos.filter(p => p.editadas.length);
@@ -1096,10 +1114,10 @@ function renderSidebar() {
   $('stats').append(v.photos.length + (v.photos.length === 1 ? ' foto · ' : ' fotos · ') + v.texts.length + (v.texts.length === 1 ? ' descrição · ' : ' descrições · '), h('b', null, 'hash conferido em ' + okHash + ' de ' + v.photos.length));
   // filtros
   const fl = $('filters'); fl.textContent = '';
-  const outA = v.photos.filter(p => !p.anexo);
+  const outA = v.photos.filter(p => !nums.has(p.id));
   for (const [k, lab] of [['all', 'Todos'], ['nodesc', 'Sem descrição (' + noDesc.length + ')'], ['loose', 'Texto sem foto (' + loose.length + ')'], ['edited', 'Editadas (' + edited.length + ')'], ['out', 'Fora do anexo (' + outA.length + ')']])
     fl.append(h('button', { class: 'chip' + (S.filter === k ? ' on' : ''), onclick: () => { S.filter = k; render(); } }, lab));
-  const showP = p => S.filter === 'all' || (S.filter === 'nodesc' && !linked.has(p.id)) || (S.filter === 'edited' && p.editadas.length) || (S.filter === 'out' && !p.anexo);
+  const showP = p => S.filter === 'all' || (S.filter === 'nodesc' && !linked.has(p.id)) || (S.filter === 'edited' && p.editadas.length) || (S.filter === 'out' && !nums.has(p.id));
   const showT = () => S.filter === 'all' || S.filter === 'loose';
   // seções
   const box = $('secs'); box.textContent = '';
@@ -1111,7 +1129,7 @@ function renderSidebar() {
     const tiles = h('div', { class: 'tiles' });
     for (const p of ps) {
       const nd = v.texts.filter(t => t.fotoIds.includes(p.id)).length, hs = hashState(p);
-      const tl = h('button', { class: 'tile' + (S.sel === p.id ? ' sel' : '') + (p.anexo ? '' : ' out'), 'data-photo': p.id, 'data-thumb': p.driveId, 'aria-label': photoLabel(p, nums), title: p.anexo ? '' : 'Fora do anexo do laudo', onclick: () => select(p.id) },
+      const tl = h('button', { class: 'tile' + (S.sel === p.id ? ' sel' : '') + (nums.has(p.id) ? '' : ' out'), 'data-photo': p.id, 'data-thumb': p.driveId, 'aria-label': photoLabel(p, nums), title: nums.has(p.id) ? '' : 'Fora do anexo do laudo', onclick: () => select(p.id) },
         h('span', { class: 'n' }, nums.has(p.id) ? String(nums.get(p.id)) : '–'),
         h('span', { class: 'b' }, nd ? h('i', { class: 't' }, nd + ' txt') : null, p.editadas.length ? h('i', { class: 'e' }, 'ed.') : null, hs.ok === false ? h('i', { class: 'x' }, 'hash') : null));
       dropTarget(tl, (id, from) => linkText(id, p.id, from));
@@ -1152,9 +1170,11 @@ function renderPhoto() {
   const p = S.view.photos.find(x => x.id === S.sel);
   $('noPhoto').hidden = !!p; $('photoBox').hidden = !p;
   if (!p) return;
-  const nums = numberPhotos(S.view.photos);
+  const nums = laudoNums();
   $('phTitle').textContent = photoLabel(p, nums);
-  $('phAnexo').checked = p.anexo;
+  const cited = citedIds().has(p.id);
+  $('phAnexo').checked = nums.has(p.id); $('phAnexo').disabled = cited;
+  $('phAnexoTxt').textContent = cited ? 'No anexo: citada no texto do laudo' : 'Incluir no anexo sem citar no texto';
   $('phSec').textContent = secName(p.secao);
   if (S.ver > p.editadas.length) S.ver = 0;
   const vers = $('vers'); vers.textContent = '';
@@ -1258,7 +1278,7 @@ function chip(f, nums) {
   return h('span', { class: 'mk' + (p && n ? '' : ' out'), contenteditable: 'false', 'data-f': f, title: p ? (n ? 'Foto ' + n : 'Foto fora do anexo') + ' · ' + secName(p.secao) : 'Foto excluída no celular' }, th, h('span', { class: 'n' }, p ? (n ? String(n) : '—') : '×'));
 }
 function buildEditor() {
-  const ed = $('ledit'), nums = numberPhotos(S.view.photos), doc = curDoc();
+  const ed = $('ledit'), nums = laudoNums(), doc = curDoc();
   ed.textContent = '';
   for (const par of doc.length ? doc : [[]]) {
     const pe = document.createElement('p');
@@ -1269,7 +1289,7 @@ function buildEditor() {
 }
 // Número do anexo mudou com o editor aberto: atualiza as etiquetas sem redesenhar o texto.
 function refreshChips() {
-  const nums = numberPhotos(S.view.photos);
+  const nums = laudoNums();
   for (const c of $('ledit').querySelectorAll('.mk')) { const p = S.view.photos.find(x => x.id === c.dataset.f), n = p && nums.get(c.dataset.f); c.classList.toggle('out', !(p && n)); c.querySelector('.n').textContent = p ? (n ? String(n) : '—') : '×'; }
 }
 function parseNode(root) {
@@ -1411,7 +1431,7 @@ function edCopy(e, cut) {
   const d = selectionDoc(); if (!d) return;
   e.preventDefault();
   e.clipboardData.setData('text/x-forensis', docToCoded(d, photoCodes(S.view.photos)));
-  e.clipboardData.setData('text/plain', exportDoc(d, numberPhotos(S.view.photos), false).text);
+  e.clipboardData.setData('text/plain', exportDoc(d, laudoNums(), false).text);
   if (cut) { document.execCommand('delete'); }
 }
 function edPaste(e) {
@@ -1440,7 +1460,7 @@ function renderLaudoInfo() {
 }
 // Tira de fotos: todas, na ordem em que foram tiradas; clique põe o marcador no cursor, arrastar põe onde soltar.
 function renderStrip() {
-  const box = $('lStrip'), nums = numberPhotos(S.view.photos), doc = curDoc();
+  const box = $('lStrip'), nums = laudoNums(), doc = curDoc();
   const count = new Map(); for (const p of doc) for (const r of p) if (r.f) count.set(r.f, (count.get(r.f) || 0) + 1);
   box.textContent = '';
   for (const p of S.view.photos.slice().sort(byCapture)) {
@@ -1453,12 +1473,12 @@ function renderStrip() {
     b.addEventListener('dragstart', e => { e.dataTransfer.setData('text/x-forensis-foto', p.id); e.dataTransfer.effectAllowed = 'copy'; });
     box.append(b);
   }
-  const miss = S.view.photos.filter(p => nums.has(p.id) && !count.has(p.id)).length;
-  $('lStripInfo').textContent = S.view.photos.length ? (miss ? miss + (miss === 1 ? ' foto do anexo ainda não citada' : ' fotos do anexo ainda não citadas') : 'todas as fotos do anexo estão citadas') : 'o caso não tem fotos';
+  const extra = S.view.photos.filter(p => nums.has(p.id) && !count.has(p.id)).length;
+  $('lStripInfo').textContent = S.view.photos.length ? count.size + (count.size === 1 ? ' foto citada' : ' fotos citadas') + ' (numeradas na ordem do texto)' + (extra ? ' · ' + extra + ' incluída' + (extra > 1 ? 's' : '') + ' à mão no anexo' : '') : 'o caso não tem fotos';
 }
 // Painel ao lado: as fotos da frase do cursor (só mostra; o vínculo é o marcador).
 function renderLaudoSide() {
-  const doc = curDoc(), pos = lCaretPos, nums = numberPhotos(S.view.photos);
+  const doc = curDoc(), pos = lCaretPos, nums = laudoNums();
   const ids = pos && doc[pos.p] ? photosAt(doc[pos.p], pos.o).filter(f => S.view.photos.some(p => p.id === f)) : [];
   if (lShowIdx >= ids.length) lShowIdx = 0;
   const p = ids.length ? S.view.photos.find(x => x.id === ids[lShowIdx]) : null;
@@ -1511,19 +1531,19 @@ function remontar() {
 
 // ── Etapa 2: levar ao projeto e trazer a resposta ──
 async function copyDoc(doc) {
-  const { text, html } = exportDoc(doc, numberPhotos(S.view.photos), $('lRefs').checked);
+  const { text, html } = exportDoc(doc, laudoNums(), $('lRefs').checked);
   try { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([text], { type: 'text/plain' }), 'text/html': new Blob(['<meta charset="utf-8">' + html], { type: 'text/html' }) })]); }
   catch (e) { try { await navigator.clipboard.writeText(text); } catch (e2) { banner('copy', 'warn', 'O navegador não deixou copiar. Use "Baixar .txt".', [], 5000); return; } }
   banner('copy', 'ok', 'Texto copiado' + ($('lRefs').checked ? ', com “(foto N)”.' : ', sem as marcações das fotos.'), [], 3500);
 }
 function downloadDoc(doc, base) {
-  const { text } = exportDoc(doc, numberPhotos(S.view.photos), $('lRefs').checked);
+  const { text } = exportDoc(doc, laudoNums(), $('lRefs').checked);
   const a = h('a', { href: URL.createObjectURL(new Blob([text + '\n'], { type: 'text/plain;charset=utf-8' })), download: base + '_' + S.name.replace(' ', '-') + '.txt' });
   document.body.append(a); a.click(); a.remove();
 }
 // Texto do laudo que entra no pacote do fechamento (com "(foto N)", para leitura sem o forenSIS).
 function laudoFiles() {
-  const nums = numberPhotos(S.view.photos), out = [];
+  const nums = laudoNums(), out = [];
   if (S.hub.rascunho) out.push(['laudo_texto.txt', exportDoc(S.hub.rascunho.doc, nums, true).text]);
   return out;
 }
@@ -1538,13 +1558,14 @@ function openAnexo() {
   $('anexoBox').hidden = false; clearAnexo(); renderAxSel();
 }
 function renderAxSel() {
-  const all = orderPhotos(S.view.photos), nums = numberPhotos(S.view.photos), grid = $('axGrid');
+  const nums = laudoNums(), cited = citedIds(), grid = $('axGrid');
+  const all = orderPhotos(S.view.photos).sort((a, b) => (nums.get(a.id) || 1e9) - (nums.get(b.id) || 1e9)); // as do anexo na ordem dos números; depois as de fora
   $('axCount').textContent = nums.size + ' de ' + all.length + ' fotos no anexo';
   $('axInfo').textContent = nums.size ? '' : 'Nenhuma foto escolhida para o anexo.';
   const keep = grid.scrollTop; grid.textContent = '';
   for (const p of all) {
-    const b = h('button', { class: 'axs' + (p.anexo ? ' on' : ''), 'data-photo': p.id, 'data-thumb': p.driveId, title: p.name + (p.legenda ? ' — ' + p.legenda : '') + ' (' + secName(p.secao) + ')', 'aria-pressed': p.anexo ? 'true' : 'false', onclick: () => setAnexo([p.id], !p.anexo) },
-      h('span', { class: 'n' }, nums.has(p.id) ? String(nums.get(p.id)) : '–'), h('span', { class: 'c' }, p.anexo ? '✓' : ''));
+    const b = h('button', { class: 'axs' + (nums.has(p.id) ? ' on' : '') + (cited.has(p.id) ? ' cited' : ''), 'data-photo': p.id, 'data-thumb': p.driveId, title: p.name + (p.legenda ? ' — ' + p.legenda : '') + ' (' + secName(p.secao) + ')', 'aria-pressed': nums.has(p.id) ? 'true' : 'false', onclick: () => cited.has(p.id) ? banner('anexo', 'warn', 'A foto ' + nums.get(p.id) + ' está citada no texto do laudo e por isso fica no anexo. Para tirar, apague o marcador dela no texto.', [], 6000) : setAnexo([p.id], !p.extra) },
+      h('span', { class: 'n' }, nums.has(p.id) ? String(nums.get(p.id)) : '–'), h('span', { class: 'c' }, cited.has(p.id) ? '✎' : p.extra ? '✓' : ''));
     if (p.driveId) wantThumb(p.driveId, b);
     grid.append(b);
   }
@@ -1563,10 +1584,10 @@ function wrapLines(ctx, text, maxW, maxLines) {
 }
 async function genAnexo() {
   const o = axOpts(); ls.set('forensis_hub_anexo', JSON.stringify(o));
-  const ps = orderPhotos(S.view.photos).filter(p => p.anexo);
-  if (!ps.length) { banner('anexo', 'warn', 'Escolha ao menos uma foto para o anexo.', [], 4000); return; }
+  const n0 = laudoNums(), ps = S.view.photos.filter(p => n0.has(p.id)).sort((a, b) => n0.get(a.id) - n0.get(b.id));
+  if (!ps.length) { banner('anexo', 'warn', 'Nenhuma foto no anexo: cite fotos no texto do laudo ou inclua alguma aqui.', [], 5000); return; }
   clearAnexo(); $('axGen').disabled = true;
-  const g = anexoGeom(o), nums = numberPhotos(S.view.photos), font = '"Times New Roman", Times, serif';
+  const g = anexoGeom(o), nums = laudoNums(), font = '"Times New Roman", Times, serif';
   try {
     for (let i = 0; i < ps.length; i += o.per) {
       const slice = ps.slice(i, i + o.per);
@@ -1713,7 +1734,7 @@ async function openEditor() {
   const p = S.view.photos.find(x => x.id === S.sel); if (!p) return;
   const base = S.ver ? p.editadas[S.ver - 1] : null;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // nada digitado no editor vai para a legenda
-  $('edTitle').textContent = photoLabel(p, numberPhotos(S.view.photos)) + ' · anotações';
+  $('edTitle').textContent = photoLabel(p, laudoNums()) + ' · anotações';
   $('editor').hidden = false; $('edHint').textContent = 'Carregando o original…';
   try { ed.bmp = await createImageBitmap(await getBlob(p.driveId)); }
   catch (e) { $('editor').hidden = true; if (e instanceof NeedLogin) return needLogin(); banner('ed', 'err', 'Não foi possível abrir a foto: ' + e.message); return; }

@@ -2,7 +2,7 @@
 
 App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do celular de serviço para o Google Drive com conferência de integridade (SHA-256), e um hub no computador para revisar, escrever o laudo e fechar o caso.
 
-**Estado:** app do celular v0.5.1 · hub v0.9.1. Fases 0 a 4 feitas; fase 5 em andamento (piloto com casos reais, em paralelo ao fluxo atual).
+**Estado:** app do celular v0.5.1 · hub v0.10.0. Fases 0 a 4 feitas; fase 5 em andamento (piloto com casos reais, em paralelo ao fluxo atual).
 
 ## Casos reais e casos de teste
 
@@ -59,7 +59,8 @@ App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do 
 - **Laudo (uma tela só):** o texto nasce uma vez dos ditados (título da seção e um parágrafo por ditado) e depois é independente: o ditado do celular nunca muda. Corrigir, acrescentar e associar fotos: é só texto e **marcadores de foto**, e a frase onde está o marcador é a frase daquela foto. Clique numa foto de "Fotos do exame" para pôr o marcador no cursor, ou arraste-a para o texto; apagar o marcador desvincula; recortar e colar o leva junto. "Fotos desta frase" mostra a foto da frase do cursor; os dois blocos podem ser minimizados. Ditados que chegam depois aparecem numa faixa para inserir. Ctrl+Z/Ctrl+Y próprios; "Remontar dos ditados".
   - **O trabalho do forenSIS termina no "Copiar texto"** (texto e negrito), **sem** "(foto N)" por padrão, com opção para incluir; "Baixar .txt" faz o mesmo em arquivo. A IA e o Word ficam por conta do perito, fora do forenSIS.
   - Na aba Fotos, cada foto mostra as frases do texto em que é citada. No fechamento entra `laudo_texto.txt` (com "(foto N)"). Casos com dados das etapas de IA da v0.7 guardam esses dados no `hub.json`, que também vai no pacote.
-- **Anexo para o Word:** páginas-imagem JPEG a 300 dpi (padrão 16 × 24,7 cm), 6, 4, 2 ou 1 foto com legenda; só as fotos escolhidas; copiar, baixar .jpg/.zip ou imprimir.
+- **Numeração própria do laudo:** entram no anexo as fotos citadas no texto (com marcador), numeradas Foto 1, 2, 3… na ordem em que aparecem pela primeira vez no texto, mais as incluídas à mão sem citação, que vão para o fim. As demais ficam fora. Mudar o texto renumera; o "(foto N)", os marcadores e as legendas seguem a mesma numeração.
+- **Anexo para o Word:** páginas-imagem JPEG a 300 dpi (padrão 16 × 24,7 cm), 6, 4, 2 ou 1 foto com legenda; copiar, baixar .jpg/.zip ou imprimir.
 - **Sanitizador de .docx:** mesma regra do script (de "QUESITOS" em diante, sem preâmbulo e descrição do fato, nome do periciando por [VÍTIMA]), mais cabeçalho, rodapé, notas, comentários, metadados, imagens e "Outros termos" por [OCULTO]. Só `.docx`.
 
 ## Fechar, reabrir
