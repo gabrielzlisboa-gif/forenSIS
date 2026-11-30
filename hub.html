@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-WmJryaYmsLIlwTW04a/joDLRuhs5/z3kz3QnQEwi5C4=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-Jz04VFLBM24HAJcDWwxHsoibYYPqiMy5XzbrDUxlvx4=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>forenSIS · Hub</title>
@@ -443,7 +443,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 'use strict';
 if (window.top !== window.self) { document.documentElement.textContent = 'O forenSIS não abre dentro de outra página.'; throw new Error('forenSIS dentro de outra página'); } // contra clickjacking (o GitHub Pages não manda X-Frame-Options)
 /*PURE-START*/
-const HUB_VERSION = '0.10.0';
+const HUB_VERSION = '0.10.1';
 // Mesmas seções do app do celular (o teste confere que continuam iguais).
 const SECTIONS = [
   { id: 'ext', name: 'Exame externo' },
@@ -812,15 +812,23 @@ async function loadCases() {
   } catch (e) { if (e instanceof NeedLogin) return needLogin(); banner('cases', 'err', 'Não foi possível listar os casos: ' + e.message); return; }
   const sel = $('caseSel'); sel.textContent = '';
   if (!S.cases.length) { $('stateTxt').textContent = 'Nenhum caso encontrado (DPT_BETA e pastas oficiais). Os casos aparecem aqui depois que o celular envia a primeira foto.'; return; }
-  for (const c of S.cases) sel.append(h('option', { value: c.name }, c.name + (/^\d{4} 9\d{3}$/.test(c.name) ? ' · teste' : '') + (c.closed ? ' · fechado' : '')));
+  // Cada caso é uma pasta (pelo id): duas pastas com o mesmo nome (ex.: uma renomeada no Drive) aparecem separadas.
+  const seen = new Map();
+  for (const c of S.cases) {
+    const k = (seen.get(c.name) || 0) + 1; seen.set(c.name, k);
+    sel.append(h('option', { value: c.id }, c.name + (k > 1 ? ' (outra pasta com o mesmo nome)' : '') + (/^\d{4} 9\d{3}$/.test(c.name) ? ' · teste' : '') + (c.closed ? ' · fechado' : '')));
+  }
   sel.hidden = false;
+  if (seen.size < S.cases.length) banner('dup', 'warn', 'Há casos com o mesmo nome em pastas diferentes (' + [...seen].filter(([, n]) => n > 1).map(([k]) => k).join(', ') + '). Escolha pela lista; se uma delas estiver vazia, ela pode ir para a lixeira no Drive.', [], 15000);
   const want = ls.get('forensis_hub_case', '');
-  sel.value = S.cases.some(c => c.name === want) ? want : S.cases[0].name;
-  openCase(sel.value);
+  const pick = S.cases.find(c => c.id === want) || S.cases.find(c => c.name === want) || S.cases[0];
+  sel.value = pick.id;
+  openCase(pick.id);
 }
-async function openCase(name) {
-  const c = S.cases.find(x => x.name === name); if (!c) return;
-  ls.set('forensis_hub_case', name);
+async function openCase(id) {
+  const c = S.cases.find(x => x.id === id); if (!c) return;
+  const name = c.name;
+  ls.set('forensis_hub_case', id);
   Object.assign(S, { name, caseId: c.id, sel: null, ver: 0, manifest: null, hub: null, hubId: null, files: new Map() });
   lCaretPos = null; lShowIdx = 0; lHistReset();
   $('stateBox').hidden = false; $('layout').hidden = true; $('stateTxt').textContent = 'Abrindo o caso ' + name + '…';
