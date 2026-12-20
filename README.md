@@ -2,7 +2,7 @@
 
 App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do celular de serviço para o Google Drive com conferência de integridade (SHA-256), e um hub no computador para revisar, escrever o laudo e fechar o caso.
 
-**Estado:** app do celular v0.5.1 · hub v0.10.0. Fases 0 a 4 feitas; fase 5 em andamento (piloto com casos reais, em paralelo ao fluxo atual).
+**Estado:** app do celular v0.6.0 · hub v0.11.0. Fases 0 a 4 feitas; fase 5 em andamento (piloto com casos reais, em paralelo ao fluxo atual).
 
 ## Casos reais e casos de teste
 
@@ -42,6 +42,7 @@ App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do 
 
 ## Celular (`index.html`)
 
+- **Início do exame:** ao abrir um caso novo, o campo de data e hora já vem com a hora atual (de luvas, não precisa mexer; corrija só se precisar). Fica no `caso.json` (`inicioExame`) e na transcrição; reabrir um caso existente não troca o valor.
 - Câmera no próprio app (resolução máxima do sensor), foto congelada para conferir antes de enviar, tela cheia com zoom.
 - Segurar para ditar; o ditado (Groq Whisper) fica ligado à foto ou solto na seção. Texto solto se arrasta até uma foto.
 - Fila sem sinal: tudo fica no aparelho até subir e ter o hash conferido no Drive. Hash divergente avisa e oferece "Reenviar".
@@ -54,9 +55,12 @@ App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do 
 
 - Mesmo endereço, mesma conta e mesmo ID de cliente; lê os casos de `DPT_BETA`.
 - **Sem conflito com o celular:** o celular grava `caso.json`; o hub grava só `hub.json` por cima (correções, vínculos, seções, legendas, anotações, laudo). O texto ditado continua no `caso.json` e pode ser restaurado.
+- **Início do exame** no cabeçalho: o do celular, corrigível aqui (a correção fica no `hub.json`; o `caso.json` não muda). Caso sem esse dado (aberto antes do app v0.6.0): sugere a hora da primeira foto. Não entra no "Copiar texto".
 - **Fotos:** por seção, numeradas na ordem do anexo; filtros; hash conferido; corrigir descrições, arrastar texto até a foto, legenda, troca de seção.
+  - **Zoom na foto** (aba Fotos e painel "Fotos desta frase" da aba Laudo): roda do mouse aproxima no ponto do cursor, arrastar move, duplo clique alterna entre ajustada e 100%; botões − + Ajustar 100% e, na aba Fotos, teclas + − 0. Volta ao ajuste ao trocar de foto.
+  - **Descrição digitada:** "+ Descrição digitada" escreve a descrição da foto aberta no computador, para lesões que não deu para ditar no exame. Fica no `hub.json` com a etiqueta "digitada no computador", segue a seção da foto e entra no texto do laudo na posição da **hora da foto**. Move-se como um ditado; "excluir" tem desfazer; vazia some sozinha. Os ditados do celular não mudam.
 - **Anotações:** seta, círculo, texto e recorte, móveis e editáveis; a cópia vai para `Editadas/` com hash conferido e o original não muda.
-- **Laudo (uma tela só):** o texto nasce uma vez dos ditados (título da seção e um parágrafo por ditado) e depois é independente: o ditado do celular nunca muda. Corrigir, acrescentar e associar fotos: é só texto e **marcadores de foto**, e a frase onde está o marcador é a frase daquela foto. Clique numa foto de "Fotos do exame" para pôr o marcador no cursor, ou arraste-a para o texto; apagar o marcador desvincula; recortar e colar o leva junto. "Fotos desta frase" mostra a foto da frase do cursor; os dois blocos podem ser minimizados. Ditados que chegam depois aparecem numa faixa para inserir. Ctrl+Z/Ctrl+Y próprios; "Remontar dos ditados".
+- **Laudo (uma tela só):** o texto nasce uma vez dos ditados (título da seção e um parágrafo por ditado) e depois é independente: o ditado do celular nunca muda. Corrigir, acrescentar e associar fotos: é só texto e **marcadores de foto**, e a frase onde está o marcador é a frase daquela foto. Clique numa foto de "Fotos do exame" para pôr o marcador no cursor, ou arraste-a para o texto; apagar o marcador desvincula; recortar e colar o leva junto. "Fotos desta frase" mostra a foto da frase do cursor; os dois blocos podem ser minimizados. Ditados que chegam depois e descrições digitadas na aba Fotos depois de o texto existir aparecem numa faixa ("Texto novo") para inserir. Ctrl+Z/Ctrl+Y próprios; "Remontar dos ditados".
   - **O trabalho do forenSIS termina no "Copiar texto"** (texto e negrito), **sem** "(foto N)" por padrão, com opção para incluir; "Baixar .txt" faz o mesmo em arquivo. A IA e o Word ficam por conta do perito, fora do forenSIS.
   - Na aba Fotos, cada foto mostra as frases do texto em que é citada. No fechamento entra `laudo_texto.txt` (com "(foto N)"). Casos com dados das etapas de IA da v0.7 guardam esses dados no `hub.json`, que também vai no pacote.
 - **Numeração própria do laudo:** entram no anexo as fotos citadas no texto (com marcador), numeradas Foto 1, 2, 3… na ordem em que aparecem pela primeira vez no texto, mais as incluídas à mão sem citação, que vão para o fim. As demais ficam fora. Mudar o texto renumera; o "(foto N)", os marcadores e as legendas seguem a mesma numeração.
@@ -71,6 +75,13 @@ App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do 
 - **Reabrir** (com a senha): confere cada arquivo com o `SHA256SUMS.txt` e devolve fotos, anotadas, `caso.json`, `hub.json` e transcrição; o pacote vira `laudo_pericial_anterior_*.7z` e entra em `anteriores/` no próximo fechamento.
 - **Caso grande** (teste de carga, Chrome): 150 fotos + 20 anotadas (~480 MB) fecham em ~1 min e reabrem em ~40 s, sem contar a rede, com ~1,4 GB de memória na aba; 300 fotos (~950 MB) fecham com ~2,5 GB. Acima de ~600 MB o hub avisa para fechar outras abas. Antes de fechar ou reabrir, o acesso ao Google é renovado se faltar menos de 40 min.
 - 7-Zip no navegador: `vendor/7z-wasm-1.2.0` (7-Zip 24.09, GNU LGPL + restrição unRAR, ver `License.txt`), servido pelo próprio site.
+
+## Testes
+
+Com Drive, login do Google, Groq e câmera simulados (nada sai do computador). Precisam do Python com Playwright e do Google Chrome.
+
+    python3 tests/test_app.py   # app: início do exame
+    python3 tests/test_hub.py   # hub: início do exame, descrição digitada, zoom
 
 ## Fases
 

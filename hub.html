@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-Jz04VFLBM24HAJcDWwxHsoibYYPqiMy5XzbrDUxlvx4=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-V0Sw7cYGIX0B9H9olJ2peSbjl+COEC+yfo93obuha/w=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>forenSIS · Hub</title>
@@ -113,6 +113,19 @@ main { min-width:0; display:flex; flex-direction:column; overflow:hidden; }
 .stage { position:relative; background:#000; border-radius:10px; height:min(58vh, 640px); display:flex; align-items:center; justify-content:center; overflow:hidden; }
 .stage.drop { outline:3px solid var(--amber); }
 .stage img { max-width:100%; max-height:100%; object-fit:contain; }
+/* zoom da foto (aba Fotos e painel da aba Laudo) */
+.zbox img { transform-origin:0 0; user-select:none; -webkit-user-drag:none; }
+.zbox.zoomed { cursor:grab; } .zbox.panning { cursor:grabbing; }
+.ztools { position:absolute; right:8px; top:8px; display:flex; gap:4px; align-items:center; padding:4px; border-radius:8px; background:rgba(0,0,0,.6); z-index:2; }
+.ztools button { height:26px; min-width:28px; padding:0 8px; border-radius:6px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; font-size:12px; }
+.ztools button:hover { border-color:#fff; }
+.ztools .zp { min-width:42px; text-align:center; color:#fff; font-size:11px; font-family:var(--mono); }
+/* início do exame no cabeçalho */
+.startc { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--text-sec); }
+.startc input { height:28px; border-radius:6px; border:1px solid var(--border-strong); background:var(--surface); padding:0 6px; font:12px var(--mono); color:var(--text); color-scheme:dark; }
+.startc .o { font-size:11px; color:var(--text-muted); }
+.startc .o.sug { color:var(--amber); }
+.tag.typed { color:var(--accent); border-color:var(--accent-border); }
 .stage .ld { position:absolute; color:var(--text-sec); font-size:13px; }
 .details { display:grid; grid-template-columns:minmax(0, 1.5fr) minmax(260px, 1fr); gap:16px; margin-top:14px; }
 .descs { display:flex; flex-direction:column; gap:8px; }
@@ -243,6 +256,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
     <span class="brand">foren<span>SIS</span><span class="beta" id="hubVer">HUB · PILOTO</span></span>
     <select id="caseSel" aria-label="Caso" hidden></select>
     <span class="stats" id="stats"></span>
+    <label class="startc" id="startBox" hidden title="Data e hora de início do exame. Vem do celular (hora da abertura do caso); a correção feita aqui fica no hub.json. Não entra no &quot;Copiar texto&quot;.">Início do exame <input type="datetime-local" id="startInp" step="60" aria-label="Início do exame"><span class="o" id="startOrig"></span></label>
     <span class="grow"></span>
     <span class="save" id="saveState"></span>
     <button class="btn ghost" id="btnReload" hidden title="Busca no Drive o que o celular enviou depois">Atualizar</button>
@@ -287,11 +301,12 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
             <button class="btn ghost sm" id="btnPrev" title="Foto anterior (←)">‹</button>
             <button class="btn ghost sm" id="btnNext" title="Próxima foto (→)">›</button>
           </div>
-          <div class="stage" id="stage"><img id="stageImg" alt=""><span class="ld" id="stageLd"></span></div>
+          <div class="stage zbox" id="stage"><img id="stageImg" alt="" draggable="false"><span class="ld" id="stageLd"></span></div>
           <div class="details">
             <div class="descs">
               <span class="hint">Descrições desta foto. Arraste um texto sem foto da lista à esquerda para cá, ou para a miniatura.</span>
               <div id="descs"></div>
+              <div><button class="btn sm" id="btnTyped" title="Escreve uma descrição desta foto aqui no computador (para lesões que não deu para ditar no exame)">+ Descrição digitada</button></div>
               <div class="cites" id="phCites"></div>
             </div>
             <div class="meta">
@@ -331,7 +346,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
               <button class="btn sm ghost" id="lsOpen">Abrir em Fotos</button>
               <button class="btn sm ghost lmin" data-min="foto" title="Minimizar (reabre em “Mostrar”, no alto)" aria-label="Minimizar Fotos desta frase">–</button>
             </div>
-            <div class="lsimg" id="lsImgBox"><img id="lsImg" alt=""><span id="lsLd"></span></div>
+            <div class="lsimg zbox" id="lsImgBox"><img id="lsImg" alt="" draggable="false"><span id="lsLd"></span></div>
             <div class="lsstrip" id="lsThumbs" hidden></div>
             <div class="lsempty" id="lsEmpty">
               <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
@@ -443,7 +458,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 'use strict';
 if (window.top !== window.self) { document.documentElement.textContent = 'O forenSIS não abre dentro de outra página.'; throw new Error('forenSIS dentro de outra página'); } // contra clickjacking (o GitHub Pages não manda X-Frame-Options)
 /*PURE-START*/
-const HUB_VERSION = '0.10.1';
+const HUB_VERSION = '0.11.0';
 // Mesmas seções do app do celular (o teste confere que continuam iguais).
 const SECTIONS = [
   { id: 'ext', name: 'Exame externo' },
@@ -456,9 +471,12 @@ const secIdx = id => { const i = SECTIONS.findIndex(s => s.id === id); return i 
 const secName = id => (SECTIONS.find(s => s.id === id) || { name: id }).name;
 // O celular grava caso.json; o hub grava só hub.json (correções, vínculos, legendas, edições).
 // A visão do hub é caso.json com hub.json por cima: nenhum dos dois apaga o trabalho do outro.
-function emptyHub(caseName) { return { formato: 'forensis-hub', versao: 1, caso: caseName, atualizadoEm: null, textos: {}, fotos: {} }; }
+// digitados: descrições escritas no hub (aba Fotos), que não passaram pelo celular. Entram na visão como textos comuns,
+// com a hora da foto (para caírem no lugar certo do texto do laudo). Os ditados do celular continuam intocados.
+function emptyHub(caseName) { return { formato: 'forensis-hub', versao: 1, caso: caseName, atualizadoEm: null, textos: {}, fotos: {}, digitados: {} }; }
 function mergeView(manifest, hub) {
-  const regs = (manifest && manifest.registros) || [];
+  const typed = Object.values(hub.digitados || {}).filter(d => d && d.id).map(d => ({ id: d.id, tipo: 'texto', secao: d.secao, texto: d.texto || '', fotoId: d.fotoId || null, capturadaEm: d.criadoEm, criadoEm: d.criadoEm, digitado: true }));
+  const regs = ((manifest && manifest.registros) || []).concat(typed);
   const photos = regs.filter(r => r.tipo === 'foto').map(r => {
     const o = (hub.fotos || {})[r.id] || {};
     return Object.assign({}, r, { secao: o.secao || r.secao, legenda: o.legenda || '', editadas: o.editadas || [], extra: o.anexo === true, name: String(r.arquivo || '').split('/').pop() });
@@ -472,6 +490,7 @@ function mergeView(manifest, hub) {
     if (o.secao) t.secao = o.secao;
     t.fotoIds = ids.filter(id => pids.has(id)); // foto excluída no celular: o vínculo some
     t.fotoId = t.fotoIds[0] || null;
+    if (t.digitado) { const fp = photos.find(x => x.id === t.fotoId); t.capturadaEm = fp && fp.capturadaEm ? fp.capturadaEm : t.criadoEm; t.editado = false; }
     return t;
   }).filter(t => !(hub.textos[t.id] && hub.textos[t.id].oculto));
   return { photos, texts };
@@ -843,7 +862,7 @@ async function openCase(id) {
 }
 // Caso fechado: só leitura; mostra o que ficou na pasta.
 async function showClosed(c, keepLog) {
-  $('stats').textContent = '';
+  $('stats').textContent = ''; $('startBox').hidden = true;
   let names = [];
   try { names = (await list(q(c.id) + ' in parents', 'id,name')).map(f => f.name).sort(); } catch (e) { if (e instanceof NeedLogin) return needLogin(); }
   const stray = names.filter(n => n !== ZIP_NAME && !/_sanitizado\.docx$/i.test(n));
@@ -1118,6 +1137,7 @@ function renderSidebar() {
   const loose = v.texts.filter(t => !t.fotoIds.length);
   const noDesc = v.photos.filter(p => !linked.has(p.id)), edited = v.photos.filter(p => p.editadas.length);
   const okHash = v.photos.filter(p => hashState(p).ok === true).length;
+  renderStart();
   $('stats').innerHTML = '';
   $('stats').append(v.photos.length + (v.photos.length === 1 ? ' foto · ' : ' fotos · ') + v.texts.length + (v.texts.length === 1 ? ' descrição · ' : ' descrições · '), h('b', null, 'hash conferido em ' + okHash + ' de ' + v.photos.length));
   // filtros
@@ -1173,6 +1193,56 @@ function dropTarget(el, fn) {
 function select(id) { S.sel = id; S.ver = 0; tab = 'pFoto'; showTab(); render(); }
 function step(d) { const ps = numberedPhotos(), i = ps.findIndex(p => p.id === S.sel) + d; if (ps[i]) select(ps[i].id); }
 
+// ── Zoom da foto: roda do mouse aproxima no ponto do cursor, arrastar move, duplo clique alterna ajustar/100% ──
+// z = 1 é a foto ajustada à caixa; "100%" é um pixel da foto por pixel da tela. Volta ao ajuste quando a foto muda.
+function makeZoom(box) {
+  const img = box.querySelector('img');
+  let z = 1, tx = 0, ty = 0, drag = null;
+  const tools = h('div', { class: 'ztools' });
+  const pct = h('span', { class: 'zp' });
+  const bt = (txt, title, fn) => h('button', { type: 'button', title, 'aria-label': title, onclick: e => { e.stopPropagation(); fn(); } }, txt);
+  tools.append(bt('−', 'Menos zoom (−)', () => zoomBy(1 / 1.25)), pct, bt('+', 'Mais zoom (+)', () => zoomBy(1.25)), bt('Ajustar', 'Ajustar à tela (0)', reset), bt('100%', 'Tamanho real', () => zoomTo(one())));
+  for (const ev of ['pointerdown', 'dblclick', 'wheel']) tools.addEventListener(ev, e => e.stopPropagation());
+  box.append(tools);
+  box.title = 'Roda do mouse: zoom · arrastar: mover · duplo clique: ajustar/100%';
+  const ready = () => img.getAttribute('src') && img.naturalWidth && img.offsetWidth;
+  const one = () => ready() ? img.naturalWidth / img.offsetWidth : 1;
+  const maxZ = () => Math.max(8, one() * 2);
+  function clamp() {
+    const W = box.clientWidth, H = box.clientHeight, w = img.offsetWidth * z, hh = img.offsetHeight * z, L = img.offsetLeft, T = img.offsetTop;
+    tx = w <= W ? (W - w) / 2 - L : Math.min(-L, Math.max(W - w - L, tx));
+    ty = hh <= H ? (H - hh) / 2 - T : Math.min(-T, Math.max(H - hh - T, ty));
+  }
+  function apply() {
+    if (z <= 1.0001) { z = 1; tx = ty = 0; img.style.transform = ''; } else { clamp(); img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + z + ')'; }
+    box.classList.toggle('zoomed', z > 1);
+    tools.hidden = !img.getAttribute('src');
+    pct.textContent = ready() ? Math.round(z / one() * 100) + '%' : '';
+  }
+  function zoomTo(nz, cx, cy) {
+    if (!ready()) return;
+    nz = Math.min(maxZ(), Math.max(1, nz));
+    if (cx == null) { cx = box.clientWidth / 2; cy = box.clientHeight / 2; }
+    const u = (cx - img.offsetLeft - tx) / z, v = (cy - img.offsetTop - ty) / z; // ponto da foto sob o cursor
+    tx = cx - img.offsetLeft - nz * u; ty = cy - img.offsetTop - nz * v; z = nz; apply();
+  }
+  const zoomBy = (f, cx, cy) => zoomTo(z * f, cx, cy);
+  function reset() { z = 1; tx = ty = 0; apply(); }
+  const local = e => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  box.addEventListener('wheel', e => { if (!ready()) return; e.preventDefault(); const [x, y] = local(e); zoomBy(Math.exp(-Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 40 : 1))) * 0.0018), x, y); }, { passive: false });
+  box.addEventListener('pointerdown', e => { if (e.button !== 0 || z <= 1) return; e.preventDefault(); drag = { x: e.clientX, y: e.clientY, tx, ty }; box.classList.add('panning'); box.setPointerCapture(e.pointerId); });
+  box.addEventListener('pointermove', e => { if (!drag) return; tx = drag.tx + e.clientX - drag.x; ty = drag.ty + e.clientY - drag.y; apply(); });
+  const end = () => { drag = null; box.classList.remove('panning'); };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  box.addEventListener('dblclick', e => { if (!ready()) return; const [x, y] = local(e); if (z > 1.01) reset(); else zoomTo(one() > 1.2 ? one() : 2.5, x, y); });
+  img.addEventListener('load', reset);
+  new MutationObserver(() => { if (!img.getAttribute('src')) reset(); }).observe(img, { attributes: true, attributeFilter: ['src'] });
+  new ResizeObserver(() => apply()).observe(box);
+  apply();
+  return { zoomBy, reset, get z() { return z; } };
+}
+let stageZoom = null, lsZoom = null;
+
 let stageSeq = 0, stageUrl = null;
 function renderPhoto() {
   const p = S.view.photos.find(x => x.id === S.sel);
@@ -1203,7 +1273,8 @@ function renderPhoto() {
   const ae = document.activeElement, editing = ae && ae.tagName === 'TEXTAREA' && $('descs').contains(ae);
   if (!editing) {
     const box = $('descs'); box.textContent = '';
-    const ds = S.view.texts.filter(t => t.fotoIds.includes(p.id)).sort((a, b) => String(a.capturadaEm).localeCompare(String(b.capturadaEm)));
+    // ditados do celular primeiro (hora do ditado); depois as digitadas no hub (hora em que foram escritas)
+    const ds = S.view.texts.filter(t => t.fotoIds.includes(p.id)).sort((a, b) => (a.digitado ? 1 : 0) - (b.digitado ? 1 : 0) || String(a.digitado ? a.criadoEm : a.capturadaEm).localeCompare(String(b.digitado ? b.criadoEm : b.capturadaEm)));
     if (!ds.length) box.append(h('div', { class: 'empty' }, 'Sem descrição.'));
     for (const t of ds) box.append(descCard(t, p.id));
     // onde a foto aparece no texto do laudo (o vínculo lá é o marcador; o ditado acima não muda)
@@ -1228,11 +1299,13 @@ function renderPhoto() {
 function descCard(t, pid) {
   const ta = h('textarea', { 'aria-label': 'Descrição' }); ta.value = t.texto;
   ta.addEventListener('input', () => { clearTimeout(ta._t); ta._t = setTimeout(() => setText(t, ta.value), 500); });
-  ta.addEventListener('blur', () => { clearTimeout(ta._t); if (ta.value !== t.texto) setText(t, ta.value); });
+  ta.addEventListener('blur', () => { clearTimeout(ta._t); if (t.digitado && !ta.value.trim()) { delTyped(t.id, true); return; } if (ta.value !== t.texto) setText(t, ta.value); });
+  if (t.digitado) ta.placeholder = 'Descreva o que se vê na foto…';
   const grip = h('span', { class: 'grip', draggable: 'true', title: 'Arraste para outra foto ou para "sem foto"' }, '⋮⋮ mover');
   dragSource(grip, t.id, pid);
-  const row = h('div', { class: 'row' }, grip, String(t.capturadaEm || '').slice(11, 16));
+  const row = h('div', { class: 'row' }, grip, t.digitado ? '' : String(t.capturadaEm || '').slice(11, 16));
   if (t.fotoIds.length > 1) row.append(h('span', { class: 'tag' }, 'também em ' + (t.fotoIds.length - 1) + ' outra(s) foto(s)'));
+  if (t.digitado) row.append(h('span', { class: 'tag typed' }, 'digitada no computador' + (t.criadoEm ? ' · ' + String(t.criadoEm).slice(11, 16) : '')), h('button', { class: 'tag', onclick: () => delTyped(t.id) }, 'excluir'));
   if (t.editado) row.append(h('span', { class: 'tag amber' }, 'editado no computador'), h('button', { class: 'tag', onclick: () => { if (confirm('Voltar ao texto ditado no celular?\n\n' + t.textoCelular)) setText(t, t.textoCelular); } }, 'voltar ao do celular'));
   if (t.conferir) row.append(h('span', { class: 'tag amber' }, 'conferir'));
   row.append(h('button', { class: 'tag', onclick: () => linkText(t.id, null, pid) }, 'desvincular'));
@@ -1258,7 +1331,51 @@ function lUnsnap(s) { Object.assign(S.hub.rascunho, JSON.parse(s)); }
 const clone = x => JSON.parse(JSON.stringify(x));
 
 // ── Descrições (aba Fotos): texto e fotos do ditado, com a camada do hub ──
-function setDescText(t, value, quiet) { const o = tOv(t.id); if (value === t.textoCelular) delete o.texto; else o.texto = value; if (!quiet) changed(); }
+function setDescText(t, value, quiet) {
+  if (t.digitado) { const d = (S.hub.digitados || {})[t.id]; if (d) d.texto = value; if (!quiet) changed(); return; }
+  const o = tOv(t.id); if (value === t.textoCelular) delete o.texto; else o.texto = value; if (!quiet) changed();
+}
+// Descrição digitada na aba Fotos: nasce vinculada à foto aberta, na seção dela.
+function addTyped() {
+  const p = S.view.photos.find(x => x.id === S.sel); if (!p) return;
+  const id = 'hub-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+  S.hub.digitados = S.hub.digitados || {};
+  S.hub.digitados[id] = { id, texto: '', secao: p.secao, fotoId: p.id, criadoEm: isoLocal(new Date()) };
+  changed();
+  const ta = document.querySelector('#descs .desc[data-text="' + id + '"] textarea'); if (ta) ta.focus();
+}
+// Digitada vazia (abandonada): some sem perguntar. Com texto: vai embora com opção de desfazer.
+function delTyped(id, quiet) {
+  if (!S.hub.digitados || !S.hub.digitados[id]) return;
+  const before = JSON.stringify({ d: S.hub.digitados, t: S.hub.textos });
+  delete S.hub.digitados[id]; delete S.hub.textos[id];
+  changed();
+  if (!quiet) banner('typed', 'ok', 'Descrição digitada excluída.', [{ label: 'Desfazer', fn: () => { const b = JSON.parse(before); S.hub.digitados = b.d; S.hub.textos = b.t; changed(); } }], 8000);
+}
+// Início do exame: o do celular (caso.json), ou o corrigido aqui (hub.json). Sem nenhum, sugere a hora da primeira foto.
+function pad2(n) { return String(n).padStart(2, '0'); }
+function isoLocal(d) {
+  const off = -d.getTimezoneOffset(), sg = off >= 0 ? '+' : '-', a = Math.abs(off);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()) + sg + pad2(Math.floor(a / 60)) + ':' + pad2(a % 60);
+}
+function startInfo() {
+  if (S.hub.inicioExame) return { v: S.hub.inicioExame, o: 'corrigido no hub' };
+  if (S.manifest && S.manifest.inicioExame) return { v: S.manifest.inicioExame, o: 'do celular' };
+  const first = S.view.photos.map(p => p.capturadaEm).filter(Boolean).sort()[0];
+  return first ? { v: first, o: 'sugerido: 1ª foto', sug: true } : { v: '', o: '' };
+}
+function renderStart() {
+  const i = startInfo(), inp = $('startInp');
+  $('startBox').hidden = false;
+  if (document.activeElement !== inp) inp.value = String(i.v).slice(0, 16);
+  $('startOrig').textContent = i.o ? '(' + i.o + ')' : ''; $('startOrig').className = 'o' + (i.sug ? ' sug' : '');
+}
+function setStart(val) {
+  const d = val ? new Date(val) : null;
+  if (!d || isNaN(d)) delete S.hub.inicioExame;
+  else { const iso = isoLocal(d), cel = S.manifest && S.manifest.inicioExame; if (cel && String(cel).slice(0, 16) === iso.slice(0, 16)) delete S.hub.inicioExame; else S.hub.inicioExame = iso; }
+  changed();
+}
 function setDescFotos(t, ids) { const o = tOv(t.id); delete o.fotoId; o.fotos = ids; }
 
 // Rascunho: criado na primeira visita à aba Laudo. O texto da versão anterior do editor é convertido.
@@ -1518,11 +1635,11 @@ function renderNovos() {
   const inc = new Set(S.hub.rascunho.incluidos || []);
   const novos = S.view.texts.filter(t => !inc.has(t.id) && String(t.texto || '').trim()).sort(byCapture);
   box.classList.toggle('none', !novos.length);
-  if (!novos.length) { box.append(h('span', { class: 'hint' }, 'Nenhum ditado novo do celular. Os que chegarem depois aparecem aqui.')); return; }
-  box.append(h('span', { class: 'hint' }, novos.length === 1 ? 'Ditado novo do celular:' : novos.length + ' ditados novos do celular:'));
+  if (!novos.length) { box.append(h('span', { class: 'hint' }, 'Nenhum texto novo. Os ditados que chegarem do celular e as descrições digitadas na aba Fotos aparecem aqui.')); return; }
+  box.append(h('span', { class: 'hint' }, novos.length === 1 ? 'Texto novo:' : novos.length + ' textos novos:'));
   for (const t of novos) box.append(h('span', { class: 'chipn' },
-    h('button', { class: 'chip', 'data-text': t.id, title: 'Inserir como parágrafo depois do cursor:\n' + t.texto, onmousedown: e => e.preventDefault(), onclick: () => insertDitado(t) }, t.texto.length > 70 ? t.texto.slice(0, 68) + '…' : t.texto),
-    h('button', { class: 'x', 'aria-label': 'Não usar este ditado', title: 'Não usar no texto', onmousedown: e => e.preventDefault(), onclick: () => applyDoc(clone(curDoc()), 'skip', lCaretPos, () => S.hub.rascunho.incluidos.push(t.id)) }, '×')));
+    h('button', { class: 'chip', 'data-text': t.id, title: (t.digitado ? 'Digitada na aba Fotos. ' : 'Ditado do celular. ') + 'Inserir como parágrafo depois do cursor:\n' + t.texto, onmousedown: e => e.preventDefault(), onclick: () => insertDitado(t) }, t.texto.length > 70 ? t.texto.slice(0, 68) + '…' : t.texto),
+    h('button', { class: 'x', 'aria-label': 'Não usar este texto', title: 'Não usar no texto', onmousedown: e => e.preventDefault(), onclick: () => applyDoc(clone(curDoc()), 'skip', lCaretPos, () => S.hub.rascunho.incluidos.push(t.id)) }, '×')));
 }
 function insertDitado(t) {
   commitNow();
@@ -2372,6 +2489,9 @@ function bind() {
   $('phSecSel').addEventListener('change', e => { const p = S.view.photos.find(x => x.id === S.sel); if (p) setPhotoSection(p, e.target.value); });
   $('phCaption').addEventListener('input', e => { const p = S.view.photos.find(x => x.id === S.sel); if (!p) return; clearTimeout(e.target._t); e.target._t = setTimeout(() => { const v = e.target.value.trim(); if (v) pOv(p.id).legenda = v; else delete pOv(p.id).legenda; changed(); }, 600); });
   dropTarget($('stage'), (id, from) => S.sel && linkText(id, S.sel, from));
+  stageZoom = makeZoom($('stage')); lsZoom = makeZoom($('lsImgBox'));
+  $('btnTyped').addEventListener('click', addTyped);
+  $('startInp').addEventListener('change', e => setStart(e.target.value));
   dropTarget($('descs'), (id, from) => S.sel && linkText(id, S.sel, from));
   $('hubVer').title = 'forenSIS hub v' + HUB_VERSION;
   document.addEventListener('keydown', e => {
@@ -2382,6 +2502,11 @@ function bind() {
     if (!$('closeBox').hidden) return;
     if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || tab !== 'pFoto') return;
     if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1);
+    if (stageZoom && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); stageZoom.zoomBy(1.25); }
+      else if (e.key === '-' || e.key === '_') { e.preventDefault(); stageZoom.zoomBy(1 / 1.25); }
+      else if (e.key === '0') { e.preventDefault(); stageZoom.reset(); }
+    }
   });
   bindEditor();
 }

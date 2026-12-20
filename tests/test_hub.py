@@ -1,0 +1,178 @@
+"""Hub v0.11: início do exame, descrição digitada na aba Fotos e zoom da foto.
+
+    python3 tests/test_hub.py
+
+Drive e login simulados (tests/mockdrive.py). Sai com erro na primeira falha.
+"""
+import io, json, sys, time, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from PIL import Image
+from playwright.sync_api import sync_playwright
+from mockdrive import Drive, serve, wire, SESSION, FOLDER
+
+
+def jpeg(w, h, color):
+    b = io.BytesIO(); Image.new('RGB', (w, h), color).save(b, 'JPEG', quality=80); return b.getvalue()
+
+
+def make_case(d, year_id, name, inicio):
+    c = d.folder(name, year_id)
+    ori = d.folder('Originais', c); d.folder('Editadas', c)
+    ph = [('p1', 'ext', '2026-12-18T10:00:00-03:00', (180, 60, 60)),
+          ('p2', 'les', '2026-12-18T10:05:00-03:00', (60, 180, 60)),
+          ('p3', 'les', '2026-12-18T10:10:00-03:00', (60, 60, 180))]
+    regs = []
+    for pid, sec, ts, col in ph:
+        data = jpeg(2400, 1600, col)
+        fid = d.add('IMG_%s.jpg' % pid, ori, 'image/jpeg', data)
+        import hashlib
+        regs.append({'id': pid, 'tipo': 'foto', 'secao': sec, 'arquivo': 'Originais/IMG_%s.jpg' % pid, 'driveId': fid,
+                     'capturadaEm': ts, 'sha256': hashlib.sha256(data).hexdigest(), 'largura': 2400, 'altura': 1600})
+    regs += [{'id': 't1', 'tipo': 'texto', 'secao': 'ext', 'texto': 'cadáver do sexo masculino', 'textoOriginal': 'cadáver do sexo masculino', 'fotoId': 'p1', 'capturadaEm': '2026-12-18T10:01:00-03:00'},
+             {'id': 't3', 'tipo': 'texto', 'secao': 'les', 'texto': 'orifício de entrada no tórax', 'textoOriginal': 'orifício de entrada no tórax', 'fotoId': 'p3', 'capturadaEm': '2026-12-18T10:11:00-03:00'}]
+    man = {'formato': 'forensis-caso', 'versao': 1, 'caso': name, 'registros': regs}
+    if inicio:
+        man['inicioExame'] = inicio
+    d.add('caso.json', c, 'application/json', json.dumps(man).encode(), {'forensis': 'app'})
+    return c
+
+
+def check(cond, msg):
+    if not cond:
+        print('FALHOU:', msg); sys.exit(1)
+    print('ok  ', msg)
+
+
+def main():
+    d = Drive()
+    root = d.folder('DPT_BETA'); morto = d.folder('Morto', root); y = d.folder('2026', morto)
+    c1 = make_case(d, y, '2026 9002', '2026-12-18T09:55:00-03:00')
+    c2 = make_case(d, y, '2026 9001', None)
+    httpd, base = serve()
+    errors = []
+    with sync_playwright() as pw:
+        br = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        ctx = br.new_context(viewport={'width': 1500, 'height': 950}, locale='pt-BR', timezone_id='America/Sao_Paulo')
+        wire(ctx, d)
+        ctx.add_init_script(SESSION + "window.__csp=[];document.addEventListener('securitypolicyviolation',e=>window.__csp.push(e.effectiveDirective+' '+e.blockedURI));")
+        pg = ctx.new_page()
+        pg.on('pageerror', lambda e: errors.append(str(e)))
+        pg.goto(base + 'hub.html')
+        pg.wait_for_selector('#layout:not([hidden])', timeout=15000)
+        check(pg.evaluate('HUB_VERSION') == '0.11.0', 'versão do hub 0.11.0')
+        check(pg.evaluate('S.name') == '2026 9002', 'abre o caso mais recente')
+
+        # ── início do exame ──
+        check(pg.input_value('#startInp') == '2026-12-18T09:55', 'início do exame vem do caso.json')
+        check('do celular' in pg.text_content('#startOrig'), 'origem: do celular')
+        pg.fill('#startInp', '2026-12-18T09:40'); pg.dispatch_event('#startInp', 'change')
+        pg.wait_for_function("() => document.getElementById('saveState').textContent.includes('salvo')", timeout=8000)
+        hub = d.json_of('hub.json')
+        check(hub and hub.get('inicioExame', '').startswith('2026-12-18T09:40'), 'correção do início gravada no hub.json')
+        check('corrigido no hub' in pg.text_content('#startOrig'), 'origem: corrigido no hub')
+        man_c1 = [f for f in d.by_name('caso.json') if c1 in f['parents']][0]
+        check(json.loads(man_c1['data'])['inicioExame'] == '2026-12-18T09:55:00-03:00', 'caso.json do celular não muda')
+
+        # ── zoom (aba Fotos) ──
+        pg.evaluate("select('p1')")
+        pg.wait_for_function("() => document.getElementById('stageImg').naturalWidth > 0")
+        pg.wait_for_timeout(200)
+        box = pg.locator('#stage').bounding_box()
+        cx, cy = box['x'] + box['width'] * 0.3, box['y'] + box['height'] * 0.4
+        check(pg.evaluate("getComputedStyle(document.getElementById('stageImg')).transform") == 'none', 'foto começa ajustada')
+        pct0 = pg.text_content('#stage .zp')
+        pg.mouse.move(cx, cy)
+        for _ in range(4): pg.mouse.wheel(0, -100); pg.wait_for_timeout(30)
+        z = pg.evaluate('stageZoom.z')
+        check(z > 1.5, 'roda do mouse aproxima (z=%.2f)' % z)
+        check(pg.text_content('#stage .zp') != pct0, 'porcentagem atualiza (%s → %s)' % (pct0, pg.text_content('#stage .zp')))
+        # o ponto sob o cursor continua sob o cursor
+        img_bb = pg.locator('#stageImg').bounding_box()
+        check(img_bb['width'] > box['width'], 'foto maior que a caixa depois do zoom')
+        t0 = pg.evaluate("document.getElementById('stageImg').style.transform")
+        pg.mouse.move(cx, cy); pg.mouse.down(); pg.mouse.move(cx + 120, cy + 60, steps=5); pg.mouse.up()
+        check(pg.evaluate("document.getElementById('stageImg').style.transform") != t0, 'arrastar move a foto')
+        pg.mouse.dblclick(cx, cy); pg.wait_for_timeout(50)
+        check(pg.evaluate('stageZoom.z') == 1, 'duplo clique volta ao ajuste')
+        pg.mouse.dblclick(cx, cy); pg.wait_for_timeout(50)
+        pct = pg.text_content('#stage .zp')
+        check(pct == '100%', 'duplo clique na foto ajustada vai a 100%% (%s)' % pct)
+        pg.keyboard.press('0'); check(pg.evaluate('stageZoom.z') == 1, 'tecla 0 ajusta')
+        pg.keyboard.press('+'); pg.keyboard.press('+')
+        check(pg.evaluate('stageZoom.z') > 1.5, 'tecla + aproxima')
+        pg.keyboard.press('-'); zz = pg.evaluate('stageZoom.z'); check(1 < zz < 1.6, 'tecla − afasta')
+        pg.click('#stage .ztools button[aria-label^="Ajustar"]'); check(pg.evaluate('stageZoom.z') == 1, 'botão Ajustar')
+        pg.click('#stage .ztools button[aria-label^="Mais"]'); check(pg.evaluate('stageZoom.z') > 1, 'botão +')
+        pg.keyboard.press('ArrowRight')
+        pg.wait_for_function("() => document.getElementById('stageImg').dataset.id && document.getElementById('stageImg').naturalWidth > 0")
+        pg.wait_for_timeout(200)
+        check(pg.evaluate('S.sel') != 'p1' and pg.evaluate('stageZoom.z') == 1, 'seta troca de foto e o zoom volta ao ajuste')
+
+        # ── descrição digitada ──
+        pg.evaluate("select('p2')"); pg.wait_for_timeout(100)
+        check('Sem descrição' in pg.text_content('#descs'), 'foto 2 sem descrição')
+        pg.click('#btnTyped')
+        ta = pg.locator('#descs .desc textarea')
+        check(ta.count() == 1 and pg.evaluate("document.activeElement.tagName") == 'TEXTAREA', 'cria caixa e põe o cursor nela')
+        ta.type('ferida linear de 3 cm no hipocôndrio direito')
+        pg.click('#phCaption')  # sai da caixa
+        pg.wait_for_function("() => document.getElementById('saveState').textContent.includes('salvo')", timeout=8000)
+        hub = d.json_of('hub.json')
+        dg = list((hub.get('digitados') or {}).values())
+        check(len(dg) == 1 and dg[0]['texto'].startswith('ferida linear') and dg[0]['fotoId'] == 'p2' and dg[0]['secao'] == 'les', 'digitada gravada no hub.json, na foto e na seção')
+        check('digitada no computador' in pg.text_content('#descs'), 'etiqueta "digitada no computador"')
+        check(pg.evaluate("S.view.texts.find(t=>t.digitado).capturadaEm") == '2026-12-18T10:05:00-03:00', 'ordem pela hora da foto')
+        # abandonada vazia some
+        pg.click('#btnTyped'); pg.click('#phCaption'); pg.wait_for_timeout(200)
+        check(len(pg.evaluate("S.view.texts.filter(t=>t.digitado)")) == 1, 'digitada vazia abandonada some')
+
+        # aba Laudo: o rascunho põe a digitada no lugar (seção Lesões, antes do ditado da foto 3)
+        pg.click('.tab[data-tab="pLaudo"]'); pg.wait_for_timeout(300)
+        txt = pg.text_content('#ledit').lower()
+        check(txt.index('ferida linear') < txt.index('orifício de entrada') and txt.index('lesões') < txt.index('ferida linear'), 'texto do laudo: digitada na seção e na ordem da foto')
+        # nova digitada depois do rascunho → barra de textos novos
+        pg.click('.tab[data-tab="pFoto"]'); pg.evaluate("select('p1')"); pg.wait_for_timeout(100)
+        pg.click('#btnTyped')
+        check(pg.evaluate("document.activeElement === [...document.querySelectorAll('#descs .desc')].pop().querySelector('textarea')"), 'digitada nova fica depois do ditado da foto')
+        pg.keyboard.type('livor de hipóstase dorsal'); pg.click('#phCaption')
+        pg.wait_for_timeout(800)
+        pg.click('.tab[data-tab="pLaudo"]'); pg.wait_for_timeout(300)
+        nov = pg.text_content('#lNovos')
+        check('Texto novo' in nov and 'livor de hipóstase' in nov, 'digitada depois do rascunho aparece em "Texto novo"')
+        # excluir com desfazer
+        pg.click('.tab[data-tab="pFoto"]'); pg.evaluate("select('p1')"); pg.wait_for_timeout(100)
+        n0 = len(pg.evaluate("S.view.texts.filter(t=>t.digitado)"))
+        pg.locator('#descs .desc', has_text='digitada').locator('button.tag', has_text='excluir').click()
+        check(len(pg.evaluate("S.view.texts.filter(t=>t.digitado)")) == n0 - 1, 'excluir digitada')
+        pg.locator('#banners button', has_text='Desfazer').first.click()
+        check(len(pg.evaluate("S.view.texts.filter(t=>t.digitado)")) == n0, 'desfazer a exclusão')
+        # mover a digitada para outra foto pelo vínculo
+        tid = pg.evaluate("S.view.texts.find(t=>t.digitado && t.fotoId==='p1').id")
+        pg.evaluate("linkText('%s','p3','p1')" % tid)
+        check(pg.evaluate("S.view.texts.find(t=>t.id==='%s').capturadaEm" % tid) == '2026-12-18T10:10:00-03:00', 'movida para outra foto, segue a hora da nova foto')
+        check(pg.evaluate("S.view.texts.find(t=>t.id==='t1').editado") is False, 'ditado do celular não foi editado')
+        # o ditado original não muda: o hub nunca grava o caso.json
+        check(not any(n == 'caso.json' for _, n in d.writes), 'hub não grava caso.json')
+
+        # ── zoom no painel da aba Laudo ──
+        pg.click('.tab[data-tab="pLaudo"]'); pg.wait_for_timeout(200)
+        pg.evaluate("lShowIdx=0"); pg.locator('#ledit .mk').first.click(); pg.wait_for_timeout(100)
+        pg.evaluate("renderLaudoSide && renderLaudoSide()")
+        pg.wait_for_function("() => document.getElementById('lsImg').naturalWidth > 0", timeout=8000)
+        bb = pg.locator('#lsImgBox').bounding_box()
+        pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); pg.mouse.wheel(0, -100); pg.mouse.wheel(0, -100); pg.wait_for_timeout(100)
+        check(pg.evaluate('lsZoom.z') > 1.3, 'zoom no painel de foto da aba Laudo')
+        check('hub-' not in pg.evaluate("exportDoc(S.hub.rascunho.doc, laudoNums(), true).text") and '09:40' not in pg.evaluate("exportDoc(S.hub.rascunho.doc, laudoNums(), true).text"), '"Copiar texto" sem data/hora do exame')
+
+        # ── caso sem início no caso.json: sugere a 1ª foto ──
+        pg.select_option('#caseSel', c2); pg.wait_for_function("() => S.name === '2026 9001' && !document.getElementById('layout').hidden", timeout=10000)
+        check(pg.input_value('#startInp') == '2026-12-18T10:00' and 'sugerido' in pg.text_content('#startOrig'), 'sem início: sugere a hora da 1ª foto')
+        check(pg.evaluate('window.__csp').__len__() == 0, 'nenhum bloqueio da CSP')
+        check(not errors, 'sem erros de JavaScript %s' % errors)
+        br.close()
+    httpd.shutdown()
+    print('\nhub: tudo certo')
+
+
+if __name__ == '__main__':
+    main()
