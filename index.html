@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-v3/bBk8EkGVcplj63OovbcFtLDlaRWKXpl4IpXrWTHg=' blob: https://accounts.google.com/gsi/; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://api.groq.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-zzv0qBJx776W0Cx1Pj+T/5KRwXFKU6KfXzAJwG7j/lw=' blob: https://accounts.google.com/gsi/; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://api.groq.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>forenSIS</title>
 <meta name="theme-color" content="#0f1117">
@@ -120,7 +120,17 @@ input, select { font-family:inherit; color:var(--text); }
 .vw-desc { overflow-y:auto; min-height:0; display:flex; flex-direction:column; gap:8px; }
 .vw-meta { font-size:12px; color:var(--text-sec); }
 .vw-acts { display:grid; grid-template-columns:1fr 1.5fr 1fr; gap:8px; align-items:stretch; }
-.vw-acts.normal { grid-template-columns:1fr; }
+.vw-acts.normal { grid-template-columns:1fr 1fr; }
+.vw-acts:not(.normal) { grid-template-columns:1fr 1fr; }
+.vw-acts:not(.normal) #vwDiscard, .vw-acts:not(.normal) #vwNew { order:1; height:48px; }
+.two.act { grid-template-columns:1fr 1fr 68px; gap:8px; }
+.bigbtn.type { border:2px solid var(--accent-border); background:var(--accent-dim); color:var(--accent); }
+.bigbtn.type.mini { flex-direction:column; gap:2px; font-size:11px; }
+.typer { position:fixed; inset:0; z-index:18; background:var(--bg); display:flex; flex-direction:column; gap:10px; padding:calc(12px + env(safe-area-inset-top)) 14px 12px; }
+.typer b { font-size:15px; }
+.typer img { height:22vh; min-height:0; object-fit:contain; background:#000; border-radius:10px; flex-shrink:1; }
+.typer textarea { width:100%; min-height:96px; flex:0 1 30vh; padding:10px; border-radius:10px; border:2px solid var(--accent-border); background:var(--surface); color:var(--text); font:16px/1.5 var(--sans); resize:none; }
+.typer .two .btn { height:52px; }
 .vw-acts .btn { height:56px; }
 .vw-acts .bigbtn { height:56px; font-size:15px; }
 .viewer.bare .vw-top, .viewer.bare .vw-panel, .viewer.bare .vw-nav { display:none; }
@@ -251,9 +261,10 @@ body.vw-open .banners { position:fixed; left:0; right:0; z-index:16; max-width:6
     <div class="actbar" id="homeBar" hidden>
       <button class="last" id="homeLast" hidden><span class="who" id="homeLastWho"></span><span class="txt" id="homeLastTxt"></span></button>
       <label class="secline"><span>Seção</span><select id="homeSec" aria-label="Seção usada pela câmera e pelo ditado"></select></label>
-      <div class="two">
+      <div class="two act">
         <button class="bigbtn cam" id="btnCam"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Câmera</button>
         <button class="bigbtn dict" id="btnDict" aria-label="Segurar para ditar sem foto"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="bl">Ditado<small>segure e fale</small></span></button>
+        <button class="bigbtn type mini" id="btnType" aria-label="Digitar descrição sem foto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Digitar</button>
       </div>
     </div>
   </section>
@@ -266,9 +277,10 @@ body.vw-open .banners { position:fixed; left:0; right:0; z-index:16; max-width:6
     </div>
     <div class="pad" id="secItems" style="flex:1;overflow-y:auto"></div>
     <div class="actbar">
-      <div class="two">
+      <div class="two act">
         <button class="bigbtn cam" id="btnSecCam"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Câmera</button>
         <button class="bigbtn dict" id="btnSecDict" aria-label="Segurar para ditar sem foto nesta seção"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="bl">Ditado<small>segure e fale</small></span></button>
+        <button class="bigbtn type mini" id="btnSecType" aria-label="Digitar descrição sem foto nesta seção"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Digitar</button>
       </div>
     </div>
   </section>
@@ -299,6 +311,12 @@ body.vw-open .banners { position:fixed; left:0; right:0; z-index:16; max-width:6
 </div>
 
 <!-- Visualizador: foto congelada após o disparo, ou foto tocada na seção -->
+<div class="typer" id="typer" role="dialog" aria-modal="true" aria-labelledby="typerTitle" hidden>
+  <b id="typerTitle"></b>
+  <img id="typerImg" alt="Foto que está sendo descrita" hidden>
+  <textarea id="typerText" aria-label="Descrição" placeholder="Descreva o achado…" autocapitalize="sentences"></textarea>
+  <div class="two"><button class="btn" id="typerCancel">Cancelar</button><button class="btn primary" id="typerSave">Salvar</button></div>
+</div>
 <div class="viewer" id="viewer" hidden>
   <div class="vw-stage" id="vwStage">
     <img id="vwImg" alt="Foto do exame" draggable="false">
@@ -316,6 +334,7 @@ body.vw-open .banners { position:fixed; left:0; right:0; z-index:16; max-width:6
     <div class="vw-acts" id="vwActs">
       <button class="btn" id="vwDiscard">Descartar</button>
       <button class="bigbtn dict" id="vwMic" aria-label="Segurar para descrever esta foto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="bl">Descrever<small>segure e fale</small></span></button>
+      <button class="bigbtn type" id="vwType" aria-label="Digitar a descrição desta foto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Digitar</button>
       <button class="btn primary" id="vwNew">Nova foto</button>
     </div>
   </div>
@@ -387,7 +406,7 @@ body.vw-open .banners { position:fixed; left:0; right:0; z-index:16; max-width:6
 'use strict';
 if (window.top !== window.self) { document.documentElement.textContent = 'O forenSIS não abre dentro de outra página.'; throw new Error('forenSIS dentro de outra página'); } // contra clickjacking (o GitHub Pages não manda X-Frame-Options)
 /*PURE-START*/
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 const BETA_ROOT = 'DPT_BETA';
 const SECTIONS = [
   { id: 'ext', name: 'Exame externo' },
@@ -520,7 +539,7 @@ function fmtStart(iso) { const m = String(iso || '').match(/^(\d{4})-(\d\d)-(\d\
 function buildManifest(caseName, photos, remote, texts, deleted, removed, inicio) {
   const textRecs = (texts || []).filter(t => t.status === 'ok' && String(t.text || '').trim()).map(t => ({
     id: t.id, tipo: 'texto', secao: t.sec, texto: t.text, textoOriginal: t.raw || t.text, fotoId: t.photoId || null,
-    capturadaEm: t.tsLocal, correcoes: (t.fix || []).reduce((a, f) => a + f.n, 0), conferir: !!t.low,
+    capturadaEm: t.tsLocal, ...(t.origem ? { origem: t.origem } : {}), correcoes: (t.fix || []).reduce((a, f) => a + f.n, 0), conferir: !!t.low,
   }));
   // Se o caso foi reaberto no computador, as fotos voltaram ao Drive com outro id: vale o id do caso.json remoto.
   const remoteId = new Map(((remote && remote.registros) || []).filter(r => r && r.tipo === 'foto' && r.driveId).map(r => [r.id, r.driveId]));
@@ -1295,6 +1314,33 @@ async function createText(target, wav) {
   refresh(); runTranscribe();
 }
 
+// ── Descrição digitada ──
+// Alternativa ao ditado, sem Groq e sem sinal: vira um texto comum, marcado com origem 'digitado'.
+let typing = null;
+function openTyper(target) {
+  if (!target) return;
+  typing = target;
+  const inPhoto = !!(target.photoId && vw.open);
+  $('typerTitle').textContent = (target.photoId ? 'Descrever foto · ' : 'Texto sem foto · ') + secName(target.sec);
+  $('typerImg').hidden = !(inPhoto && vw.url);
+  if (inPhoto && vw.url) $('typerImg').src = vw.url;
+  $('typerText').value = '';
+  $('typer').hidden = false;
+  $('typerText').focus(); // no mesmo toque, para o Android abrir o teclado
+  syncHistory();
+}
+async function closeTyper(save) {
+  const target = typing; if (!target) return;
+  const text = $('typerText').value.trim();
+  typing = null; $('typer').hidden = true; $('typerText').blur(); $('typerImg').removeAttribute('src');
+  syncHistory();
+  if (!save || !text) return;
+  const now = new Date();
+  await dbPut('textos', { id: uid(), caseName: target.caseName, sec: target.sec, photoId: target.photoId || null, ts: now.getTime(), tsLocal: isoLocal(now), status: 'ok', origem: 'digitado', audio: null, text, base: text, raw: '', fix: [], low: false });
+  if (!target.photoId) scrollSecEnd = true;
+  markDirty(target.caseName); vib(25); refresh();
+}
+
 // ── Transcrição (Groq Whisper) ──────────────────────────────────────────────
 const groqKey = () => ls.get(K.groq, '').trim();
 function getRules() { try { const r = JSON.parse(ls.get(K.rules, '[]')); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
@@ -1383,7 +1429,7 @@ function openSection(sec) { ls.set(K.sec, sec); secView = sec; $('secItems').scr
 
 // Botão "voltar" do Android: cada tela acima do caso deixa uma entrada no histórico.
 let histEntry = !!(history.state && history.state.fz), ignorePop = 0;
-function isDeep() { return vw.open || view !== 'vCaso' || !$('sheet').hidden; }
+function isDeep() { return !!typing || vw.open || view !== 'vCaso' || !$('sheet').hidden; }
 function syncHistory() {
   const deep = isDeep();
   try {
@@ -1392,6 +1438,7 @@ function syncHistory() {
   } catch (e) {}
 }
 function goBack() {
+  if (typing) { closeTyper(true); return; } // o voltar do Android salva: nada digitado se perde
   if (!$('sheet').hidden) { closeSheet(); return; }
   if (vw.open) { if (vw.review) finishReview('done'); else closeViewer(); return; }
   if (view === 'vCap') { if (camOrigin === 'vSec') { secView = activeSec(); show('vSec'); } else show('vCaso'); return; }
@@ -1633,7 +1680,7 @@ function renderHomeLast(photos, texts) {
   const t = texts.slice().sort((a, b) => b.ts - a.ts)[0];
   if (!t) { box.hidden = true; return; }
   box.hidden = false; box.onclick = () => openSection(t.sec);
-  $('homeLastWho').textContent = 'Último ditado · ' + secName(t.sec) + (t.photoId ? ' · foto ' + photoIndex(photos, t.photoId) : ' · sem foto') +
+  $('homeLastWho').textContent = (t.origem === 'digitado' ? 'Último texto digitado · ' : 'Último ditado · ') + secName(t.sec) + (t.photoId ? ' · foto ' + photoIndex(photos, t.photoId) : ' · sem foto') +
     (t.status === 'pending' ? ' · transcrevendo…' : t.status === 'failed' ? ' · falhou, toque para ver' : '');
   $('homeLastTxt').textContent = t.status === 'ok' ? t.text : '';
 }
@@ -1652,7 +1699,7 @@ function renderViewer(photos, texts, busy) {
   if (busy) return;
   const box = $('vwDesc'); box.textContent = '';
   const ds = texts.filter(t => t.photoId === p.id).sort((a, b) => a.ts - b.ts);
-  if (!ds.length) box.append(h('span', { class: 'vw-meta', style: 'font-style:italic' }, 'Sem descrição. Segure "Descrever" e fale.'));
+  if (!ds.length) box.append(h('span', { class: 'vw-meta', style: 'font-style:italic' }, 'Sem descrição. Segure "Descrever" e fale, ou toque em "Digitar".'));
   for (const t of ds) box.append(textWithDelete(t));
   const [txt, cls] = statusLabel(p);
   const meta = h('div', { class: 'row', style: 'justify-content:space-between' }, h('span', { class: 'vw-meta ' + cls }, hm(p.takenAt) + ' · ' + txt));
@@ -1691,7 +1738,7 @@ function textEl(t) {
     t.text = ta.value; t.base = ta.value;
     await patchText(t.id, { text: t.text, base: t.base });
     markDirty(t.caseName);
-    const sug = suggestRule(before, t.text);
+    const sug = t.origem === 'digitado' ? null : suggestRule(before, t.text);
     if (sug && !getRules().some(r => r.from.toLowerCase() === sug.from.toLowerCase())) suggestions.set(t.id, sug);
     else suggestions.delete(t.id);
     refresh();
@@ -1708,6 +1755,7 @@ function textEl(t) {
     box.append(sb);
   }
   const tags = h('div', { class: 'tags' });
+  if (t.origem === 'digitado') tags.append(h('span', { class: 'tag' }, 'digitada'));
   if (t.low) tags.append(h('span', { class: 'tag amber', title: 'O modelo teve baixa confiança neste trecho' }, 'conferir'));
   const nfix = (t.fix || []).reduce((a, f) => a + f.n, 0);
   if (nfix) {
@@ -2052,6 +2100,11 @@ function bind() {
   bindPTT($('btnDict'), () => caseTarget(activeSec()));
   bindPTT($('btnSecDict'), () => caseTarget(secView || activeSec()));
   bindPTT($('vwMic'), () => vw.open && vw.id ? caseTarget(vw.sec, vw.id) : null);
+  $('btnType').addEventListener('click', () => openTyper(caseTarget(activeSec())));
+  $('btnSecType').addEventListener('click', () => openTyper(caseTarget(secView || activeSec())));
+  $('vwType').addEventListener('click', () => { if (vw.open && vw.id) openTyper(caseTarget(vw.sec, vw.id)); });
+  $('typerSave').addEventListener('click', () => closeTyper(true));
+  $('typerCancel').addEventListener('click', () => closeTyper(false));
   $('vwClose').addEventListener('click', goBack);
   $('vwNew').addEventListener('click', () => finishReview('new'));
   $('vwDiscard').addEventListener('click', discardReview);

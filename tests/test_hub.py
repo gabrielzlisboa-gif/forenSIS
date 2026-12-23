@@ -1,4 +1,4 @@
-"""Hub v0.11: início do exame, descrição digitada na aba Fotos e zoom da foto.
+"""Hub: início do exame, descrição digitada na aba Fotos e zoom da foto.
 
     python3 tests/test_hub.py
 
@@ -59,7 +59,13 @@ def main():
         pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.goto(base + 'hub.html')
         pg.wait_for_selector('#layout:not([hidden])', timeout=15000)
-        check(pg.evaluate('HUB_VERSION') == '0.11.0', 'versão do hub 0.11.0')
+        check(pg.evaluate('HUB_VERSION') == '0.12.0', 'versão do hub 0.12.0')
+        v = pg.evaluate("""mergeView({registros:[{id:'p',tipo:'foto',secao:'les',arquivo:'Originais/a.jpg',capturadaEm:'2026-12-18T10:00:00-03:00'},
+          {id:'d',tipo:'texto',secao:'les',texto:'x',fotoId:'p',origem:'digitado',capturadaEm:'2026-12-18T11:30:00-03:00'},
+          {id:'s',tipo:'texto',secao:'les',texto:'y',fotoId:null,origem:'digitado',capturadaEm:'2026-12-18T11:40:00-03:00'}]}, emptyHub('c'))""")
+        a, b = v['texts']
+        check(a['capturadaEm'][11:16] == '10:00' and a['digitadoEm'][11:16] == '11:30', 'digitada no celular entra na hora da foto')
+        check(b['capturadaEm'][11:16] == '11:40' and not a.get('digitado'), 'sem foto, vale a hora em que foi escrita')
         check(pg.evaluate('S.name') == '2026 9002', 'abre o caso mais recente')
 
         # ── início do exame ──

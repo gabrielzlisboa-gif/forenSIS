@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-V0Sw7cYGIX0B9H9olJ2peSbjl+COEC+yfo93obuha/w=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-Bws7UYM/+FI4tgR0Ez0TLcqCZwfW+VOdaNFCHoO9ZLg=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>forenSIS · Hub</title>
@@ -458,7 +458,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 'use strict';
 if (window.top !== window.self) { document.documentElement.textContent = 'O forenSIS não abre dentro de outra página.'; throw new Error('forenSIS dentro de outra página'); } // contra clickjacking (o GitHub Pages não manda X-Frame-Options)
 /*PURE-START*/
-const HUB_VERSION = '0.11.0';
+const HUB_VERSION = '0.12.0';
 // Mesmas seções do app do celular (o teste confere que continuam iguais).
 const SECTIONS = [
   { id: 'ext', name: 'Exame externo' },
@@ -491,6 +491,8 @@ function mergeView(manifest, hub) {
     t.fotoIds = ids.filter(id => pids.has(id)); // foto excluída no celular: o vínculo some
     t.fotoId = t.fotoIds[0] || null;
     if (t.digitado) { const fp = photos.find(x => x.id === t.fotoId); t.capturadaEm = fp && fp.capturadaEm ? fp.capturadaEm : t.criadoEm; t.editado = false; }
+    // digitada no celular: segue a regra das digitadas (hora da foto), guardando a hora em que foi escrita
+    else if (t.origem === 'digitado') { const fp = photos.find(x => x.id === t.fotoId); t.digitadoEm = r.capturadaEm; if (fp && fp.capturadaEm) t.capturadaEm = fp.capturadaEm; }
     return t;
   }).filter(t => !(hub.textos[t.id] && hub.textos[t.id].oculto));
   return { photos, texts };
@@ -1274,7 +1276,7 @@ function renderPhoto() {
   if (!editing) {
     const box = $('descs'); box.textContent = '';
     // ditados do celular primeiro (hora do ditado); depois as digitadas no hub (hora em que foram escritas)
-    const ds = S.view.texts.filter(t => t.fotoIds.includes(p.id)).sort((a, b) => (a.digitado ? 1 : 0) - (b.digitado ? 1 : 0) || String(a.digitado ? a.criadoEm : a.capturadaEm).localeCompare(String(b.digitado ? b.criadoEm : b.capturadaEm)));
+    const ds = S.view.texts.filter(t => t.fotoIds.includes(p.id)).sort((a, b) => (a.digitado ? 1 : 0) - (b.digitado ? 1 : 0) || String(a.digitado ? a.criadoEm : a.digitadoEm || a.capturadaEm).localeCompare(String(b.digitado ? b.criadoEm : b.digitadoEm || b.capturadaEm)));
     if (!ds.length) box.append(h('div', { class: 'empty' }, 'Sem descrição.'));
     for (const t of ds) box.append(descCard(t, p.id));
     // onde a foto aparece no texto do laudo (o vínculo lá é o marcador; o ditado acima não muda)
@@ -1303,10 +1305,11 @@ function descCard(t, pid) {
   if (t.digitado) ta.placeholder = 'Descreva o que se vê na foto…';
   const grip = h('span', { class: 'grip', draggable: 'true', title: 'Arraste para outra foto ou para "sem foto"' }, '⋮⋮ mover');
   dragSource(grip, t.id, pid);
-  const row = h('div', { class: 'row' }, grip, t.digitado ? '' : String(t.capturadaEm || '').slice(11, 16));
+  const row = h('div', { class: 'row' }, grip, t.digitado || t.origem === 'digitado' ? '' : String(t.capturadaEm || '').slice(11, 16));
+  if (t.origem === 'digitado') row.append(h('span', { class: 'tag typed' }, 'digitada no celular · ' + String(t.digitadoEm || '').slice(11, 16)));
   if (t.fotoIds.length > 1) row.append(h('span', { class: 'tag' }, 'também em ' + (t.fotoIds.length - 1) + ' outra(s) foto(s)'));
   if (t.digitado) row.append(h('span', { class: 'tag typed' }, 'digitada no computador' + (t.criadoEm ? ' · ' + String(t.criadoEm).slice(11, 16) : '')), h('button', { class: 'tag', onclick: () => delTyped(t.id) }, 'excluir'));
-  if (t.editado) row.append(h('span', { class: 'tag amber' }, 'editado no computador'), h('button', { class: 'tag', onclick: () => { if (confirm('Voltar ao texto ditado no celular?\n\n' + t.textoCelular)) setText(t, t.textoCelular); } }, 'voltar ao do celular'));
+  if (t.editado) row.append(h('span', { class: 'tag amber' }, 'editado no computador'), h('button', { class: 'tag', onclick: () => { if (confirm('Voltar ao texto do celular?\n\n' + t.textoCelular)) setText(t, t.textoCelular); } }, 'voltar ao do celular'));
   if (t.conferir) row.append(h('span', { class: 'tag amber' }, 'conferir'));
   row.append(h('button', { class: 'tag', onclick: () => linkText(t.id, null, pid) }, 'desvincular'));
   return h('div', { class: 'desc', 'data-text': t.id }, ta, row);
@@ -1638,7 +1641,7 @@ function renderNovos() {
   if (!novos.length) { box.append(h('span', { class: 'hint' }, 'Nenhum texto novo. Os ditados que chegarem do celular e as descrições digitadas na aba Fotos aparecem aqui.')); return; }
   box.append(h('span', { class: 'hint' }, novos.length === 1 ? 'Texto novo:' : novos.length + ' textos novos:'));
   for (const t of novos) box.append(h('span', { class: 'chipn' },
-    h('button', { class: 'chip', 'data-text': t.id, title: (t.digitado ? 'Digitada na aba Fotos. ' : 'Ditado do celular. ') + 'Inserir como parágrafo depois do cursor:\n' + t.texto, onmousedown: e => e.preventDefault(), onclick: () => insertDitado(t) }, t.texto.length > 70 ? t.texto.slice(0, 68) + '…' : t.texto),
+    h('button', { class: 'chip', 'data-text': t.id, title: (t.digitado ? 'Digitada na aba Fotos. ' : t.origem === 'digitado' ? 'Digitada no celular. ' : 'Ditado do celular. ') + 'Inserir como parágrafo depois do cursor:\n' + t.texto, onmousedown: e => e.preventDefault(), onclick: () => insertDitado(t) }, t.texto.length > 70 ? t.texto.slice(0, 68) + '…' : t.texto),
     h('button', { class: 'x', 'aria-label': 'Não usar este texto', title: 'Não usar no texto', onmousedown: e => e.preventDefault(), onclick: () => applyDoc(clone(curDoc()), 'skip', lCaretPos, () => S.hub.rascunho.incluidos.push(t.id)) }, '×')));
 }
 function insertDitado(t) {

@@ -1,4 +1,4 @@
-"""App v0.6: data e hora de início do exame na abertura do caso.
+"""App: início do exame e descrição digitada.
 
     python3 tests/test_app.py
 
@@ -29,7 +29,7 @@ def main():
         pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.goto(base + 'index.html')
         pg.wait_for_selector('#noCase:not([hidden])', timeout=15000)
-        check(pg.evaluate('VERSION') == '0.6.0', 'versão do app 0.6.0')
+        check(pg.evaluate('VERSION') == '0.7.0', 'versão do app 0.7.0')
 
         # campo já vem com a hora atual
         v = pg.input_value('#newStart')
@@ -73,6 +73,35 @@ def main():
         # câmera simulada abre
         cam = pg.evaluate("navigator.mediaDevices.getUserMedia({video:true}).then(s=>{const n=s.getVideoTracks().length; s.getTracks().forEach(t=>t.stop()); return n}).catch(e=>String(e))")
         check(cam == 1, 'câmera simulada disponível')
+        # descrição digitada: tela do caso, seção e foto
+        texts = lambda: pg.evaluate("dbAll('textos').then(a=>a.sort((x,y)=>x.ts-y.ts).map(t=>({texto:t.text,sec:t.sec,foto:t.photoId,origem:t.origem,status:t.status})))")
+        def digita(botao, texto, fim='#typerSave'):
+            pg.click(botao); pg.wait_for_selector('#typer:not([hidden])')
+            check(pg.evaluate("document.activeElement.id") == 'typerText', botao + ': campo abre com o teclado')
+            pg.fill('#typerText', texto); pg.click(fim); pg.wait_for_selector('#typer', state='hidden'); pg.wait_for_timeout(300)
+        digita('#btnType', 'sem foto, na tela do caso')
+        t = texts()
+        check(len(t) == 1 and t[0]['origem'] == 'digitado' and t[0]['status'] == 'ok' and not t[0]['foto'], 'texto sem foto gravado como digitado')
+        digita('#btnType', 'não deve ficar', '#typerCancel')
+        digita('#btnType', '   ')
+        check(len(texts()) == 1, 'cancelar ou salvar vazio não grava nada')
+        pg.evaluate("openSection('les')"); digita('#btnSecType', 'sem foto, na seção')
+        check(texts()[-1]['sec'] == 'les', 'texto da seção vai para a seção')
+        pg.click('#btnSecCam'); pg.wait_for_function("() => cam.stream && document.querySelector('#video').videoWidth > 0")
+        pg.click('#shutter'); pg.wait_for_selector('#vwType', state='visible'); pg.wait_for_timeout(1000)
+        pg.screenshot(path='/tmp/fs/foto.png')
+        digita('#vwType', 'ferida contusa frontal')
+        t = texts()[-1]
+        check(t['foto'] and t['texto'] == 'ferida contusa frontal', 'digitada na foto nova fica ligada à foto')
+        check(pg.input_value('#vwDesc textarea') == 'ferida contusa frontal', 'aparece sob a foto')
+        check('digitada' in pg.text_content('#vwDesc'), 'com a etiqueta digitada')
+        pg.click('#vwType'); pg.fill('#typerText', 'salva pelo voltar'); pg.go_back(); pg.wait_for_selector('#typer', state='hidden'); pg.wait_for_timeout(300)
+        check(texts()[-1]['texto'] == 'salva pelo voltar' and pg.is_visible('#viewer'), 'voltar do Android salva e mantém a foto aberta')
+        pg.click('#vwClose'); pg.wait_for_timeout(500); pg.screenshot(path='/tmp/fs/secao.png')
+        pg.evaluate("show('vCaso')"); pg.wait_for_timeout(500); pg.screenshot(path='/tmp/fs/caso.png')
+        man = pg.evaluate("dbAll('textos').then(a=>buildManifest('2026 9001', [], null, a, [], [], null))")
+        check(all(r['origem'] == 'digitado' for r in man['registros']), 'caso.json leva origem digitado')
+
         check(not pg.evaluate('window.__csp'), 'nenhum bloqueio da CSP')
         check(not errors, 'sem erros de JavaScript %s' % errors)
         br.close()

@@ -2,7 +2,7 @@
 
 App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do celular de serviço para o Google Drive com conferência de integridade (SHA-256), e um hub no computador para revisar, escrever o laudo e fechar o caso.
 
-**Estado:** app do celular v0.6.0 · hub v0.11.0. Fases 0 a 4 feitas; fase 5 em andamento (piloto com casos reais, em paralelo ao fluxo atual).
+**Estado:** app do celular v0.7.0 · hub v0.12.0. Fases 0 a 4 feitas; fase 5 em andamento (piloto com casos reais, em paralelo ao fluxo atual).
 
 ## Casos reais e casos de teste
 
@@ -45,6 +45,7 @@ App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do 
 - **Início do exame:** ao abrir um caso novo, o campo de data e hora já vem com a hora atual (de luvas, não precisa mexer; corrija só se precisar). Fica no `caso.json` (`inicioExame`) e na transcrição; reabrir um caso existente não troca o valor.
 - Câmera no próprio app (resolução máxima do sensor), foto congelada para conferir antes de enviar, tela cheia com zoom.
 - Segurar para ditar; o ditado (Groq Whisper) fica ligado à foto ou solto na seção. Texto solto se arrasta até uma foto.
+- **Digitar**, como alternativa ao ditado: na foto, na tela do caso e na da seção (os dois últimos sem foto). Não usa o Groq e funciona sem sinal; o texto vai no `caso.json` com `origem: "digitado"`, sem passar pelo dicionário de correções. O voltar do Android salva; "Cancelar" descarta.
 - Fila sem sinal: tudo fica no aparelho até subir e ter o hash conferido no Drive. Hash divergente avisa e oferece "Reenviar".
 - Exclusão de foto já enviada: vai para a lixeira do Drive e fica registrada no `caso.json`.
 - Instalável (service worker): abre sem internet; versão nova entra na próxima abertura. Login renovado num toque em Câmera ou ao abrir caso, nunca durante a captura.
@@ -59,6 +60,7 @@ App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do 
 - **Fotos:** por seção, numeradas na ordem do anexo; filtros; hash conferido; corrigir descrições, arrastar texto até a foto, legenda, troca de seção.
   - **Zoom na foto** (aba Fotos e painel "Fotos desta frase" da aba Laudo): roda do mouse aproxima no ponto do cursor, arrastar move, duplo clique alterna entre ajustada e 100%; botões − + Ajustar 100% e, na aba Fotos, teclas + − 0. Volta ao ajuste ao trocar de foto.
   - **Descrição digitada:** "+ Descrição digitada" escreve a descrição da foto aberta no computador, para lesões que não deu para ditar no exame. Fica no `hub.json` com a etiqueta "digitada no computador", segue a seção da foto e entra no texto do laudo na posição da **hora da foto**. Move-se como um ditado; "excluir" tem desfazer; vazia some sozinha. Os ditados do celular não mudam.
+  - Texto **digitado no celular** aparece com a etiqueta "digitada no celular" e, se ligado a uma foto, entra no texto do laudo na hora da foto.
 - **Anotações:** seta, círculo, texto e recorte, móveis e editáveis; a cópia vai para `Editadas/` com hash conferido e o original não muda.
 - **Laudo (uma tela só):** o texto nasce uma vez dos ditados (título da seção e um parágrafo por ditado) e depois é independente: o ditado do celular nunca muda. Corrigir, acrescentar e associar fotos: é só texto e **marcadores de foto**, e a frase onde está o marcador é a frase daquela foto. Clique numa foto de "Fotos do exame" para pôr o marcador no cursor, ou arraste-a para o texto; apagar o marcador desvincula; recortar e colar o leva junto. "Fotos desta frase" mostra a foto da frase do cursor; os dois blocos podem ser minimizados. Ditados que chegam depois e descrições digitadas na aba Fotos depois de o texto existir aparecem numa faixa ("Texto novo") para inserir. Ctrl+Z/Ctrl+Y próprios; "Remontar dos ditados".
   - **O trabalho do forenSIS termina no "Copiar texto"** (texto e negrito), **sem** "(foto N)" por padrão, com opção para incluir; "Baixar .txt" faz o mesmo em arquivo. A IA e o Word ficam por conta do perito, fora do forenSIS.
@@ -80,7 +82,7 @@ App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do 
 
 Com Drive, login do Google, Groq e câmera simulados (nada sai do computador). Precisam do Python com Playwright e do Google Chrome.
 
-    python3 tests/test_app.py   # app: início do exame
+    python3 tests/test_app.py   # app: início do exame, descrição digitada
     python3 tests/test_hub.py   # hub: início do exame, descrição digitada, zoom
 
 ## Fases
