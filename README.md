@@ -2,7 +2,7 @@
 
 App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do celular de serviço para o Google Drive com conferência de integridade (SHA-256), e um hub no computador para revisar, escrever o laudo e fechar o caso.
 
-**Estado:** app do celular v0.7.0 · hub v0.12.0. Fases 0 a 4 feitas; fase 5 em andamento (piloto com casos reais, em paralelo ao fluxo atual).
+**Estado:** app do celular v0.7.0 · hub v0.13.0. Fases 0 a 4 feitas; fase 5 em andamento (piloto com casos reais, em paralelo ao fluxo atual).
 
 ## Casos reais e casos de teste
 
@@ -66,7 +66,7 @@ App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do 
   - **O trabalho do forenSIS termina no "Copiar texto"** (texto e negrito), **sem** "(foto N)" por padrão, com opção para incluir; "Baixar .txt" faz o mesmo em arquivo. A IA e o Word ficam por conta do perito, fora do forenSIS.
   - Na aba Fotos, cada foto mostra as frases do texto em que é citada. No fechamento entra `laudo_texto.txt` (com "(foto N)"). Casos com dados das etapas de IA da v0.7 guardam esses dados no `hub.json`, que também vai no pacote.
 - **Numeração própria do laudo:** entram no anexo as fotos citadas no texto (com marcador), numeradas Foto 1, 2, 3… na ordem em que aparecem pela primeira vez no texto, mais as incluídas à mão sem citação, que vão para o fim. As demais ficam fora. Mudar o texto renumera; o "(foto N)", os marcadores e as legendas seguem a mesma numeração.
-- **Anexo para o Word:** páginas-imagem JPEG a 300 dpi (padrão 16 × 24,7 cm), 6, 4, 2 ou 1 foto com legenda; copiar, baixar .jpg/.zip ou imprimir.
+- **Anexo para o Word:** páginas-imagem JPEG a 300 dpi (padrão 16 × 24,7 cm), 6, 4, 2 ou 1 foto com legenda; copiar, baixar .jpg/.zip ou imprimir. Clique numa foto para incluir ou retirar; retirar uma **citada** apaga também os marcadores dela no texto (a frase fica; ditados e vínculos não mudam), com "Desfazer".
 - **Sanitizador de .docx:** mesma regra do script (de "QUESITOS" em diante, sem preâmbulo e descrição do fato, nome do periciando por [VÍTIMA]), mais cabeçalho, rodapé, notas, comentários, metadados, imagens e "Outros termos" por [OCULTO]. Só `.docx`.
 
 ## Fechar, reabrir
@@ -83,7 +83,7 @@ App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do 
 Com Drive, login do Google, Groq e câmera simulados (nada sai do computador). Precisam do Python com Playwright e do Google Chrome.
 
     python3 tests/test_app.py   # app: início do exame, descrição digitada
-    python3 tests/test_hub.py   # hub: início do exame, descrição digitada, zoom
+    python3 tests/test_hub.py   # hub: início do exame, descrição digitada, zoom, retirar foto pelo anexo
 
 ## Fases
 
