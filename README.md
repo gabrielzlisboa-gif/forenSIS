@@ -2,7 +2,7 @@
 
 App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do celular de serviço para o Google Drive com conferência de integridade (SHA-256), e um hub no computador para revisar, escrever o laudo e fechar o caso.
 
-**Estado:** app do celular v0.7.0 · hub v0.13.0. Fases 0 a 4 feitas; fase 5 em andamento (piloto com casos reais, em paralelo ao fluxo atual).
+**Estado:** app do celular v0.7.0 · hub v0.14.0. Fases 0 a 4 feitas; fase 5 em andamento (piloto com casos reais, em paralelo ao fluxo atual).
 
 ## Casos reais e casos de teste
 
@@ -61,8 +61,10 @@ App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do 
   - **Zoom na foto** (aba Fotos e painel "Fotos desta frase" da aba Laudo): roda do mouse aproxima no ponto do cursor, arrastar move, duplo clique alterna entre ajustada e 100%; botões − + Ajustar 100% e, na aba Fotos, teclas + − 0. Volta ao ajuste ao trocar de foto.
   - **Descrição digitada:** "+ Descrição digitada" escreve a descrição da foto aberta no computador, para lesões que não deu para ditar no exame. Fica no `hub.json` com a etiqueta "digitada no computador", segue a seção da foto e entra no texto do laudo na posição da **hora da foto**. Move-se como um ditado; "excluir" tem desfazer; vazia some sozinha. Os ditados do celular não mudam.
   - Texto **digitado no celular** aparece com a etiqueta "digitada no celular" e, se ligado a uma foto, entra no texto do laudo na hora da foto.
+  - **Mudar a seção de várias fotos:** "Selecionar várias" marca as miniaturas uma a uma ou a seção inteira; "Mudar seção" leva as fotos e as descrições delas, com "Desfazer". Se o texto do laudo já existe, ele não muda sozinho: a aba Laudo avisa.
 - **Anotações:** seta, círculo, texto e recorte, móveis e editáveis; a cópia vai para `Editadas/` com hash conferido e o original não muda.
 - **Laudo (uma tela só):** o texto nasce uma vez dos ditados (título da seção e um parágrafo por ditado) e depois é independente: o ditado do celular nunca muda. Corrigir, acrescentar e associar fotos: é só texto e **marcadores de foto**, e a frase onde está o marcador é a frase daquela foto. Clique numa foto de "Fotos do exame" para pôr o marcador no cursor, ou arraste-a para o texto; apagar o marcador desvincula; recortar e colar o leva junto. "Fotos desta frase" mostra a foto da frase do cursor; os dois blocos podem ser minimizados. Ditados que chegam depois e descrições digitadas na aba Fotos depois de o texto existir aparecem numa faixa ("Texto novo") para inserir. Ctrl+Z/Ctrl+Y próprios; "Remontar dos ditados".
+  - **Foto que mudou de seção depois de o texto existir:** uma faixa avisa e destaca os parágrafos que ficaram na seção antiga. "Mover" leva cada um como está no laudo, com as fotos, para a seção certa (na ordem da hora da foto; cria o título se faltar); "Deixar como está" dispensa o aviso. Parágrafo que junta fotos de seções diferentes não é movido, só avisado. As seções são reconhecidas pelos títulos do texto: sem o título, não há aviso.
   - **O trabalho do forenSIS termina no "Copiar texto"** (texto e negrito), **sem** "(foto N)" por padrão, com opção para incluir; "Baixar .txt" faz o mesmo em arquivo. A IA e o Word ficam por conta do perito, fora do forenSIS.
   - Na aba Fotos, cada foto mostra as frases do texto em que é citada. No fechamento entra `laudo_texto.txt` (com "(foto N)"). Casos com dados das etapas de IA da v0.7 guardam esses dados no `hub.json`, que também vai no pacote.
 - **Numeração própria do laudo:** entram no anexo as fotos citadas no texto (com marcador), numeradas Foto 1, 2, 3… na ordem em que aparecem pela primeira vez no texto, mais as incluídas à mão sem citação, que vão para o fim. As demais ficam fora. Mudar o texto renumera; o "(foto N)", os marcadores e as legendas seguem a mesma numeração.
@@ -83,7 +85,7 @@ App para o exame pericial: fotos e ditado no mesmo registro, enviados direto do 
 Com Drive, login do Google, Groq e câmera simulados (nada sai do computador). Precisam do Python com Playwright e do Google Chrome.
 
     python3 tests/test_app.py   # app: início do exame, descrição digitada
-    python3 tests/test_hub.py   # hub: início do exame, descrição digitada, zoom, retirar foto pelo anexo
+    python3 tests/test_hub.py   # hub: início do exame, descrição digitada, zoom, retirar foto pelo anexo, mudar a seção em lote e mover parágrafos
 
 ## Fases
 

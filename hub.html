@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-Bt2Jj8wd8y0wUnn1R9bR7Zmw4uJBMUoYxGy132F+jP0=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://ssl.gstatic.com; media-src 'self' blob:; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'sha256-T6+hr3KssUiuawPPjuiMenNME2V6lBU1Ag04CLbph/0=' 'wasm-unsafe-eval' https://accounts.google.com/gsi/ https://apis.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>forenSIS · Hub</title>
@@ -76,6 +76,14 @@ body:has(.modal:not([hidden])) .banners { top:12px; bottom:auto; left:50%; trans
 .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(72px, 1fr)); gap:6px; }
 .tile { position:relative; aspect-ratio:1; border-radius:8px; border:2px solid transparent; background:var(--surface2) center/cover no-repeat; padding:0; }
 .tile.sel { border-color:var(--accent); }
+.tile .ckm { position:absolute; right:4px; top:4px; width:20px; height:20px; border-radius:10px; border:2px solid #fff; background:rgba(7,8,11,.6); font-size:12px; line-height:16px; text-align:center; font-weight:600; color:var(--on-accent); }
+.tiles .tile[aria-pressed="true"] { border:2px solid var(--accent); opacity:1; } .tile[aria-pressed="true"] .ckm { background:var(--accent); border-color:var(--accent); }
+/* com a barra de seleção aberta, os avisos sobem para não cobrir o botão dela */
+body:has(.layout:not(.inlaudo) #mFix:not([hidden])) .banners { bottom:112px; }
+.mbar { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.sec h2 .mall { margin-left:auto; border:none; background:transparent; color:var(--accent); font-size:12px; font-weight:400; padding:0 4px; } .sec h2 .mall + span { margin-left:10px; }
+.mfix { position:sticky; bottom:-40px; margin:auto -14px -40px; padding:12px 14px; border-top:1px solid var(--border-strong); background:var(--surface); display:flex; flex-direction:column; gap:10px; z-index:2; }
+.mfix .r { display:flex; gap:8px; } .mfix select { flex:1; min-width:0; }
 .tile.out { opacity:.45; border-style:dashed; border-color:var(--border-strong); }
 .tile.out.sel { opacity:.8; border-color:var(--accent); }
 .ck2 { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text); }
@@ -158,6 +166,9 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 .lmissing > * { flex:none; }
 .lmissing.none { border-color:var(--border); background:transparent; }  /* altura fixa e sempre presente: o editor não pula */
 .chipn { display:inline-flex; align-items:center; }
+.lmuda { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 12px; margin-bottom:10px; border:1px solid var(--amber-border); background:var(--amber-dim); border-radius:8px; font-size:13px; }
+.lmuda .m { flex:1; min-width:260px; } .lmuda b { color:var(--amber); font-weight:600; }
+.ledit p.muda { background:var(--amber-dim); box-shadow:0 0 0 4px var(--amber-dim); }
 .chipn .chip { border-color:var(--amber-border); color:var(--amber); border-radius:15px 0 0 15px; }
 .chipn .x { height:30px; width:28px; border:1px solid var(--amber-border); border-left:none; border-radius:0 15px 15px 0; background:transparent; color:var(--amber); }
 .lwork { display:grid; gap:14px; align-items:start; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); grid-template-areas:"main side"; }
@@ -282,7 +293,12 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
   <div class="layout" id="layout" hidden>
     <aside>
       <div class="filters" id="filters"></div>
+      <div class="mbar"><span class="hint" id="mHint"></span><button class="btn sm" id="mToggle"></button></div>
       <div id="secs"></div>
+      <div class="mfix" id="mFix" hidden>
+        <b id="mCount" aria-live="polite"></b>
+        <div class="r"><select id="mSec" aria-label="Seção de destino"></select><button class="btn primary" id="mGo">Mudar seção</button></div>
+      </div>
     </aside>
     <main>
       <div class="tabs">
@@ -333,6 +349,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
           <button class="btn ghost" id="lTxt">Baixar .txt</button>
           <button class="btn primary" id="lCopy">Copiar texto</button>
         </div>
+        <div class="lmuda" id="lMuda" role="status" hidden></div>
         <div class="lmissing none" id="lNovos"></div>
         <div class="lwork draft" id="lWork">
           <div class="lmain">
@@ -458,7 +475,7 @@ dt { color:var(--text-muted); } dd { margin:0; word-break:break-all; }
 'use strict';
 if (window.top !== window.self) { document.documentElement.textContent = 'O forenSIS não abre dentro de outra página.'; throw new Error('forenSIS dentro de outra página'); } // contra clickjacking (o GitHub Pages não manda X-Frame-Options)
 /*PURE-START*/
-const HUB_VERSION = '0.13.0';
+const HUB_VERSION = '0.14.0';
 // Mesmas seções do app do celular (o teste confere que continuam iguais).
 const SECTIONS = [
   { id: 'ext', name: 'Exame externo' },
@@ -551,6 +568,61 @@ function genRascunho(view) {
     for (const t of ts) doc.push(ditadoRuns(t));
   }
   return { doc, incluidos: view.texts.map(t => t.id) };
+}
+// ── Fotos que mudaram de seção depois de o texto existir ──
+const parText = par => par.map(r => r.t || '').join('').replace(/\s+/g, ' ').trim();
+// Título de seção no texto: o nome da seção sozinho, ou em maiúsculas seguido de complemento ("EXAME INTERNO – TÓRAX").
+function headingOf(par) {
+  if (par.some(r => r.f)) return null;
+  const t = parText(par), u = t.toLocaleUpperCase('pt-BR').replace(/\s*[:.]$/, '');
+  const s = SECTIONS.find(x => { const n = x.name.toLocaleUpperCase('pt-BR'); return u === n || (t === t.toLocaleUpperCase('pt-BR') && t.length < 80 && u.startsWith(n) && !/[\p{L}\d]/u.test(u.charAt(n.length))); });
+  return s ? s.id : null;
+}
+// Parágrafos com foto que mudou de seção ("ids") e que continuam debaixo do título de outra seção.
+// move: todas as fotos do parágrafo são da mesma seção; mixed: junta fotos de seções diferentes (só avisa).
+// Parágrafo sem marcador (retirado pelo anexo) é reconhecido quando ainda é igual à descrição.
+function misplaced(doc, view, ids) {
+  const set = new Set(ids), ph = new Map(view.photos.map(p => [p.id, p])), move = [], mixed = [];
+  if (!set.size) return { move, mixed };
+  let cur = null;
+  doc.forEach((par, i) => {
+    const hd = headingOf(par); if (hd) { cur = hd; return; }
+    if (!cur) return;
+    let fs = [...new Set(par.filter(r => r.f && ph.has(r.f)).map(r => r.f))], when;
+    if (!fs.length) {
+      const tx = parText(par), t = tx && view.texts.find(x => x.fotoIds.some(f => set.has(f)) && String(x.texto || '').replace(/\s+/g, ' ').trim() === tx);
+      if (!t) return;
+      fs = t.fotoIds; when = t.capturadaEm;
+    }
+    const chg = fs.filter(f => set.has(f)); if (!chg.length) return;
+    const secs = new Set(fs.map(f => ph.get(f).secao));
+    if (secs.size > 1) { if (chg.some(f => ph.get(f).secao !== cur)) mixed.push({ i, ids: chg }); return; }
+    const to = [...secs][0]; if (to !== cur) move.push({ i, ids: chg, from: cur, to, when: String(when || ph.get(fs[0]).capturadaEm || '') });
+  });
+  return { move, mixed };
+}
+// Leva os parágrafos para a seção certa, na ordem da hora da foto. Cria o título que faltar; nenhum outro parágrafo muda.
+function moveParagraphs(doc, view, move) {
+  const ph = new Map(view.photos.map(p => [p.id, p])), out = new Set(move.map(m => m.i)), res = doc.filter((p, i) => !out.has(i));
+  const bold = doc.some(p => headingOf(p) && p.some(r => r.b));
+  const when = par => { const r = par.find(x => x.f && ph.has(x.f)); return r ? String(ph.get(r.f).capturadaEm || '') : ''; };
+  const placed = new Map();
+  for (const m of move.slice().sort((a, b) => a.when.localeCompare(b.when) || a.i - b.i)) {
+    const par = doc[m.i]; placed.set(par, m.when);
+    const h0 = res.findIndex(p => headingOf(p) === m.to);
+    if (h0 < 0) {
+      const title = [bold ? { t: secName(m.to).toLocaleUpperCase('pt-BR'), b: true } : { t: secName(m.to).toLocaleUpperCase('pt-BR') }];
+      const nx = res.findIndex(p => { const x = headingOf(p); return x && secIdx(x) > secIdx(m.to); });
+      if (nx >= 0) res.splice(nx, 0, title, par, []);
+      else { while (res.length && !res[res.length - 1].length) res.pop(); if (res.length) res.push([]); res.push(title, par); }
+      continue;
+    }
+    let end = h0 + 1; while (end < res.length && !headingOf(res[end])) end++;
+    let at = h0 + 1; for (let k = h0 + 1; k < end; k++) if (parText(res[k]) || res[k].some(r => r.f)) at = k + 1; // depois do último parágrafo da seção
+    for (let k = h0 + 1; k < end; k++) { const w = placed.get(res[k]) || when(res[k]); if (w && w > m.when) { at = k; break; } }
+    res.splice(at, 0, par);
+  }
+  return res;
 }
 // Texto com códigos ⟦F3⟧ (mensagem à IA e área de transferência do próprio editor).
 function docToCoded(doc, codes) { return doc.map(p => p.map(r => r.f ? (codes.has(r.f) ? '⟦' + codes.get(r.f) + '⟧' : '') : r.t).join('')).join('\n'); }
@@ -850,7 +922,7 @@ async function openCase(id) {
   const c = S.cases.find(x => x.id === id); if (!c) return;
   const name = c.name;
   ls.set('forensis_hub_case', id);
-  Object.assign(S, { name, caseId: c.id, sel: null, ver: 0, manifest: null, hub: null, hubId: null, files: new Map() });
+  Object.assign(S, { name, caseId: c.id, sel: null, multi: null, ver: 0, manifest: null, hub: null, hubId: null, files: new Map() });
   lCaretPos = null; lShowIdx = 0; lHistReset();
   $('stateBox').hidden = false; $('layout').hidden = true; $('stateTxt').textContent = 'Abrindo o caso ' + name + '…';
   for (const id of ['btnReload', 'btnAnexo', 'btnClose']) $(id).hidden = true;
@@ -1069,10 +1141,33 @@ function linkText(textId, photoId, fromId) {
   banner('link', 'ok', p ? 'Texto vinculado à ' + (nums.has(p.id) ? 'foto ' + nums.get(p.id) : 'foto ' + p.name + ' (fora do anexo)') + '.' : 'Texto desvinculado; ficou como texto sem foto.',
     [{ label: 'Desfazer', fn: () => { S.hub.textos = JSON.parse(before); changed(); } }], 8000);
 }
-function setPhotoSection(p, sec) {
-  pOv(p.id).secao = sec;
-  for (const t of S.view.texts.filter(x => x.fotoIds.includes(p.id))) tOv(t.id).secao = sec; // as descrições acompanham a foto
+// Muda a seção de uma ou várias fotos; as descrições acompanham. O texto do laudo não muda: a aba Laudo avisa e oferece mover.
+function setPhotosSection(ids, sec) {
+  const ps = S.view.photos.filter(p => ids.includes(p.id) && p.secao !== sec); if (!ps.length) return 0;
+  const hub = S.hub, pid = new Set(ps.map(p => p.id)), ts = S.view.texts.filter(t => t.fotoIds.some(f => pid.has(f)));
+  const old = (o, k) => (o[k] || {}).secao, was = { f: ps.map(p => [p.id, old(hub.fotos, p.id)]), t: ts.map(t => [t.id, old(hub.textos, t.id)]) };
+  if (hub.rascunho) hub.mudou = [...new Set(mudouIds().concat([...pid]))];
+  for (const p of ps) pOv(p.id).secao = sec;
+  for (const t of ts) tOv(t.id).secao = sec;
   changed();
+  const n = ps.length, k = ts.filter(t => String(t.texto || '').trim()).length;
+  const acts = [{ label: 'Desfazer', fn: () => {
+    if (S.hub !== hub) return;
+    const back = (get, list) => { for (const [id, v] of list) if (v === undefined) delete get(id).secao; else get(id).secao = v; };
+    back(pOv, was.f); back(tOv, was.t); changed();
+  } }];
+  if (hub.rascunho && pendingMoves().total) acts.push({ label: 'Ver no laudo', fn: () => { if (S.hub === hub) document.querySelector('.tab[data-tab="pLaudo"]').click(); } });
+  banner('sec', 'ok', n + (n === 1 ? ' foto mudou para ' : ' fotos mudaram para ') + secName(sec) + '.' + (k ? ' ' + k + (k === 1 ? ' descrição foi junto.' : ' descrições foram junto.') : ''), acts, 10000);
+  return n;
+}
+// Fotos cuja seção mudou depois de o texto existir. Em caso anterior à v0.14, valem as que já tinham sido mudadas no hub.
+function mudouIds() {
+  if (Array.isArray(S.hub.mudou)) return S.hub.mudou;
+  return S.view.photos.filter(p => (S.hub.fotos[p.id] || {}).secao).map(p => p.id);
+}
+function pendingMoves() {
+  const m = S.hub.rascunho ? misplaced(curDoc(), S.view, mudouIds()) : { move: [], mixed: [] };
+  m.total = m.move.length + m.mixed.length; return m;
 }
 
 // ── Imagens: miniaturas sob demanda e originais em memória (nada fica gravado no computador) ──
@@ -1181,18 +1276,23 @@ function renderSidebar() {
   const showP = p => S.filter === 'all' || (S.filter === 'nodesc' && !linked.has(p.id)) || (S.filter === 'edited' && p.editadas.length) || (S.filter === 'out' && !nums.has(p.id));
   const showT = () => S.filter === 'all' || S.filter === 'loose';
   // seções
+  const multi = S.multi, shown = new Set(v.photos.filter(showP).map(p => p.id));
+  if (multi) for (const id of [...multi]) if (!shown.has(id)) multi.delete(id); // o filtro escondeu: sai da seleção
+  const pick = (ids, on) => { for (const id of ids) if (on) multi.add(id); else multi.delete(id); renderSidebar(); };
   const box = $('secs'); box.textContent = '';
   for (const s of SECTIONS) {
     const ps = numberedPhotos().filter(p => p.secao === s.id && showP(p)), ts = loose.filter(t => t.secao === s.id && showT());
     const all = v.photos.filter(p => p.secao === s.id).length + v.texts.filter(t => t.secao === s.id).length;
     if (!all) continue;
     const sec = h('section', { class: 'sec' }, h('h2', null, s.name, h('span', null, (n => n + (n === 1 ? ' foto' : ' fotos'))(v.photos.filter(p => p.secao === s.id).length))));
+    if (multi && ps.length) { const full = ps.every(p => multi.has(p.id)); sec.firstChild.lastChild.before(h('button', { class: 'mall', onclick: () => pick(ps.map(p => p.id), !full) }, full ? 'Desmarcar todas' : 'Marcar todas')); }
     const tiles = h('div', { class: 'tiles' });
     for (const p of ps) {
       const nd = v.texts.filter(t => t.fotoIds.includes(p.id)).length, hs = hashState(p);
-      const tl = h('button', { class: 'tile' + (S.sel === p.id ? ' sel' : '') + (nums.has(p.id) ? '' : ' out'), 'data-photo': p.id, 'data-thumb': p.driveId, 'aria-label': photoLabel(p, nums), title: nums.has(p.id) ? '' : 'Fora do anexo do laudo', onclick: () => select(p.id) },
+      const tl = h('button', { class: 'tile' + (S.sel === p.id && !multi ? ' sel' : '') + (nums.has(p.id) ? '' : ' out'), 'data-photo': p.id, 'data-thumb': p.driveId, 'aria-label': photoLabel(p, nums), title: nums.has(p.id) ? '' : 'Fora do anexo do laudo', onclick: () => { if (S.multi) pick([p.id], !S.multi.has(p.id)); else select(p.id); } },
         h('span', { class: 'n' }, nums.has(p.id) ? String(nums.get(p.id)) : '–'),
         h('span', { class: 'b' }, nd ? h('i', { class: 't' }, nd + ' txt') : null, p.editadas.length ? h('i', { class: 'e' }, 'ed.') : null, hs.ok === false ? h('i', { class: 'x' }, 'hash') : null));
+      if (multi) { const on = multi.has(p.id); tl.setAttribute('aria-pressed', String(on)); tl.append(h('span', { class: 'ckm', 'aria-hidden': 'true' }, on ? '✓' : '')); }
       dropTarget(tl, (id, from) => linkText(id, p.id, from));
       if (p.driveId) wantThumb(p.driveId, tl);
       tiles.append(tl);
@@ -1208,7 +1308,12 @@ function renderSidebar() {
     box.append(sec);
   }
   if (!box.children.length) box.append(h('div', { class: 'empty' }, 'Caso sem fotos nem descrições ainda.'));
+  $('mHint').textContent = multi ? 'Clique nas fotos para marcar' : ''; $('mToggle').textContent = multi ? 'Cancelar' : 'Selecionar várias'; $('mToggle').hidden = !v.photos.length;
+  $('mFix').hidden = !multi;
+  if (multi) { const n = multi.size; $('mCount').textContent = n ? n + (n === 1 ? ' foto marcada' : ' fotos marcadas') + '. Mudar para:' : 'Nenhuma foto marcada'; $('mGo').disabled = !n; }
 }
+// Seleção de várias fotos (painel da aba Fotos)
+function setMulti(on) { S.multi = on ? new Set() : null; renderSidebar(); }
 function looseCard(t) {
   const c = h('div', { class: 'ltext', draggable: 'true', 'data-text': t.id, title: 'Arraste até a miniatura de uma foto' }, h('span', { class: 'g' }, '⋮⋮'), h('span', { class: 'tx' }, t.texto));
   dragSource(c, t.id);
@@ -1426,7 +1531,7 @@ function ensureRascunho() {
     S.hub.rascunho = { doc, incluidos: S.view.texts.map(t => t.id) };
   } else if (L && typeof L.texto === 'string') S.hub.rascunho = { doc: L.texto.split('\n').map(l => l ? [{ t: l }] : []), incluidos: S.view.texts.map(t => t.id) };
   else S.hub.rascunho = genRascunho(S.view);
-  S.hub.rascunho.criadoEm = new Date().toISOString();
+  S.hub.rascunho.criadoEm = new Date().toISOString(); S.hub.mudou = [];
   changed();
 }
 
@@ -1509,10 +1614,10 @@ function placeCaret(pos) {
 }
 
 // ── Gravar: digitação (com espera curta) e comandos (direto no documento) ──
-function lRecord(before, kind) {
+function lRecord(before, kind, ids) {
   const H = lH, now = Date.now();
   const merge = kind === 'typing' && lH.last === 'typing' && now - lH.at < 1200 && now - lH.burst < 8000;
-  if (!merge) { H.undo.push({ s: before, c: lH.caret }); if (H.undo.length > 200) H.undo.shift(); if (kind === 'typing') lH.burst = now; }
+  if (!merge) { H.undo.push({ s: before, c: lH.caret, ids }); if (H.undo.length > 200) H.undo.shift(); if (kind === 'typing') lH.burst = now; }
   H.redo = []; lH.last = kind; lH.at = now;
 }
 function edInput() { clearTimeout(lTimer); lTimer = setTimeout(commitTyping, 300); }
@@ -1524,10 +1629,12 @@ function commitTyping() {
 }
 function commitNow() { if (lTimer) { clearTimeout(lTimer); commitTyping(); } }
 // Comando que muda o documento: grava no histórico, redesenha o editor e põe o cursor em "caret".
-function applyDoc(doc, kind, caret, extra) {
+// ids: fotos cujo aviso de mudança de seção este comando resolve (o desfazer traz o aviso de volta).
+function applyDoc(doc, kind, caret, extra, ids) {
   const before = lSnap();
   setCurDoc(doc); if (extra) extra();
-  lRecord(before, kind); lH.last = kind;
+  if (ids) S.hub.mudou = mudouIds().filter(f => !ids.includes(f));
+  lRecord(before, kind, ids); lH.last = kind;
   lForce = true; changed();
   if (caret) placeCaret(caret);
   lH.caret = caret || null; renderLaudoSide(); renderHist();
@@ -1572,7 +1679,8 @@ function lStep(dir) {
   commitNow();
   const H = lH, from = dir === 'undo' ? H.undo : H.redo, to = dir === 'undo' ? H.redo : H.undo;
   const e = from.pop(); if (!e) return;
-  to.push({ s: lSnap(), c: caretPos() || lCaretPos });
+  to.push({ s: lSnap(), c: caretPos() || lCaretPos, ids: e.ids });
+  if (e.ids) S.hub.mudou = dir === 'undo' ? [...new Set(mudouIds().concat(e.ids))] : mudouIds().filter(f => !e.ids.includes(f));
   lUnsnap(e.s); S.hub.rascunho.editadoEm = new Date().toISOString();
   lH.last = null; lForce = true; changed();
   if (e.c) placeCaret(e.c);
@@ -1610,7 +1718,7 @@ function renderLaudo() {
   $('lWork').className = 'lwork' + (lsize === 'half' ? ' half' : '') + (lShow.foto ? '' : ' nofoto') + (lShow.todas ? '' : ' notodas');
   $('lvFoto').setAttribute('aria-pressed', String(lShow.foto)); $('lvTodas').setAttribute('aria-pressed', String(lShow.todas));
   if (document.activeElement !== $('ledit') || lForce) { lForce = false; buildEditor(); } else refreshChips();
-  renderStrip(); renderLaudoSide(); renderNovos(); renderHist(); renderLaudoInfo();
+  renderStrip(); renderLaudoSide(); renderMuda(); renderNovos(); renderHist(); renderLaudoInfo();
 }
 function renderLaudoInfo() {
   const doc = curDoc(), cited = new Set(doc.flatMap(p => p.filter(r => r.f).map(r => r.f)));
@@ -1663,6 +1771,36 @@ function renderLaudoSide() {
   const seq = ++lsSeq; img.dataset.id = id; img.removeAttribute('src'); $('lsLd').textContent = 'Carregando…';
   getBlob(id).then(b => { if (seq !== lsSeq) return; if (lsUrl) URL.revokeObjectURL(lsUrl); lsUrl = URL.createObjectURL(b); img.src = lsUrl; $('lsLd').textContent = ''; })
     .catch(e => { if (seq !== lsSeq) return; if (e instanceof NeedLogin) needLogin(); $('lsLd').textContent = 'Não foi possível carregar: ' + e.message; });
+}
+// Faixa "mudaram de seção": o texto só muda se o perito mandar mover.
+function renderMuda() {
+  const box = $('lMuda'), m = pendingMoves(), n = m.move.length, x = m.mixed.length, kids = $('ledit').children;
+  const mark = new Set(m.move.concat(m.mixed).map(o => o.i)), sync = kids.length === curDoc().length;
+  [...kids].forEach((el, i) => el.classList.toggle('muda', sync && mark.has(i)));
+  box.hidden = !m.total; box.textContent = ''; if (!m.total) return;
+  const msg = h('span', { class: 'm' }), to = new Set(m.move.map(o => o.to)), from = new Set(m.move.map(o => o.from));
+  if (n) msg.append(h('b', null, n + (n === 1 ? ' descrição mudou' : ' descrições mudaram') + (to.size === 1 ? ' para ' + secName([...to][0]) : ' de seção')),
+    ', mas no texto ' + (n === 1 ? 'continua' : 'continuam') + (from.size === 1 ? ' em ' + secName([...from][0]) : ' na seção antiga') + '. ');
+  if (x) msg.append(h('b', null, x + (x === 1 ? ' parágrafo junta' : ' parágrafos juntam') + ' fotos de seções diferentes'), (x === 1 ? ' e não é movido' : ' e não são movidos') + ': ajuste à mão, se for o caso.');
+  const stay = e => e.preventDefault();
+  box.append(msg, h('button', { class: 'btn sm ghost', id: 'lKeep', title: 'Dispensa este aviso sem mudar o texto', onmousedown: stay, onclick: keepMoves }, n ? 'Deixar como está' : 'Entendi'));
+  if (n) box.append(h('button', { class: 'btn sm primary', id: 'lMove', onmousedown: stay, onclick: doMoves }, n === 1 ? 'Mover o parágrafo' : 'Mover os ' + n + ' parágrafos'));
+}
+function keepMoves() {
+  commitNow(); const m = pendingMoves(); if (!m.total) return;
+  applyDoc(clone(curDoc()), 'keep', null, null, [...new Set(m.move.concat(m.mixed).flatMap(o => o.ids))]);
+  undoBanner('Aviso dispensado; o texto ficou como estava.');
+}
+function doMoves() {
+  commitNow(); const m = pendingMoves(), n = m.move.length; if (!n) return;
+  const left = new Set(m.mixed.flatMap(o => o.ids));
+  lCaretPos = null; // o cursor antigo apontaria para outro parágrafo
+  applyDoc(moveParagraphs(clone(curDoc()), S.view, m.move), 'move', null, null, [...new Set(m.move.flatMap(o => o.ids))].filter(f => !left.has(f)));
+  undoBanner(n + (n === 1 ? ' parágrafo movido' : ' parágrafos movidos') + ' para a seção certa, com as fotos.');
+}
+function undoBanner(msg) {
+  const e = lH.undo[lH.undo.length - 1];
+  banner('muda', 'ok', msg, [{ label: 'Desfazer', fn: () => { commitNow(); if (lH.undo[lH.undo.length - 1] === e) lStep('undo'); else banner('muda', 'warn', 'O texto mudou depois. Use “Desfazer” na aba Laudo.', [], 6000); } }], 10000);
 }
 // Ditados que chegaram do celular depois que o rascunho foi criado.
 function renderNovos() {
@@ -2519,9 +2657,12 @@ function bind() {
   $('lsVer').addEventListener('click', () => { const p = S.view.photos.find(x => x.id === lsShown); if (p) { lsVer = lsVer ? 0 : p.editadas.length; renderLaudoSide(); } });
   $('lsOpen').addEventListener('click', () => { if (lsShown) select(lsShown); });
   for (const b of document.querySelectorAll('.tab[data-tab]')) b.addEventListener('click', () => { if (tab === 'pLaudo') commitNow(); tab = b.dataset.tab; showTab(); lForce = true; if (tab === 'pLaudo') renderLaudo(); else render(); });
+  for (const s of SECTIONS) $('mSec').append(h('option', { value: s.id }, s.name)); $('mSec').value = 'int';
+  $('mToggle').addEventListener('click', () => setMulti(!S.multi));
+  $('mGo').addEventListener('click', () => { const ids = [...S.multi], sec = $('mSec').value; S.multi = null; if (!setPhotosSection(ids, sec)) { renderSidebar(); banner('sec', '', 'As fotos marcadas já estavam em ' + secName(sec) + '.', [], 4000); } });
   $('btnPrev').addEventListener('click', () => step(-1)); $('btnNext').addEventListener('click', () => step(1));
   $('btnAnnotate').addEventListener('click', openEditor);
-  $('phSecSel').addEventListener('change', e => { const p = S.view.photos.find(x => x.id === S.sel); if (p) setPhotoSection(p, e.target.value); });
+  $('phSecSel').addEventListener('change', e => { const p = S.view.photos.find(x => x.id === S.sel); if (p) setPhotosSection([p.id], e.target.value); });
   $('phCaption').addEventListener('input', e => { const p = S.view.photos.find(x => x.id === S.sel); if (!p) return; clearTimeout(e.target._t); e.target._t = setTimeout(() => { const v = e.target.value.trim(); if (v) pOv(p.id).legenda = v; else delete pOv(p.id).legenda; changed(); }, 600); });
   dropTarget($('stage'), (id, from) => S.sel && linkText(id, S.sel, from));
   stageZoom = makeZoom($('stage')); lsZoom = makeZoom($('lsImgBox'));
@@ -2536,6 +2677,7 @@ function bind() {
     if (!$('ofcBox').hidden) { if (e.key === 'Escape') $('ofcBox').hidden = true; return; }
     if (!$('closeBox').hidden) return;
     if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || tab !== 'pFoto') return;
+    if (e.key === 'Escape' && S.multi) { setMulti(false); return; }
     if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1);
     if (stageZoom && !e.ctrlKey && !e.metaKey && !e.altKey) {
       if (e.key === '+' || e.key === '=') { e.preventDefault(); stageZoom.zoomBy(1.25); }
